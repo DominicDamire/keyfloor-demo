@@ -7,6 +7,8 @@ rsync -a --delete --exclude='e2e/' --exclude='tests/' --exclude='gate.sh' --excl
   --exclude='.git/' --exclude='README.md' --exclude='sync.sh' --exclude='.nojekyll' "$SRC/app/" ./
 touch .nojekyll
 SHA=$(git -C "$SRC" rev-parse --short HEAD)
+# ponytail: bust Pages 10-min cache on top-level css/js; lazy screen modules can still lag up to 10 min
+sed -i '' -E "s/\.(css|js)\"/.\1?v=$SHA\"/" index.html
 git add -A
 git diff --cached --quiet && { echo "no changes"; exit 0; }
 git commit -q -m "sync from apikey-p2p $SHA

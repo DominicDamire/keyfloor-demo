@@ -124,15 +124,16 @@ function prices(s, ads) {
     );
     if (!isFinite(best)) return "";
     const cls = c >= 0 ? "up" : "dn";
-    return `<div class="tc p2-tc" data-tick="${id}"><span class="p2-tn nw">${lg(logo(id))}${
+    // Stacked: logo + name (ellipsis) / best % / 7d change / sparkline.
+    return `<div class="tc p2-tc" data-tick="${id}"><span class="p2-tn">${lg(logo(id))}<span>${
       esc(short)
-    }</span><span class="p2-tp"><b class="disp num nw">${
+    }</span></span> <b class="p2-tp disp num nw">${
       best.toFixed(1)
-    }%</b><span class="num nw ${cls}">${c >= 0 ? "+" : "−"}${
+    }%</b> <span class="p2-tch num nw ${cls}">${c >= 0 ? "+" : "−"}${
       Math.abs(c).toFixed(1)
-    }%</span></span><span class="${cls}">${spark(best, c, i + 1)}</span></div>`;
+    }% · 7д</span><span class="${cls}">${spark(best, c, i + 1)}</span></div>`;
   }).join("");
-  return `<div class="p2-want"><span>Нет нужной цены?</span><a class="lk" href="#/buyads">Объявление на покупку${ICON.chev}</a></div>
+  return `<div class="p2-want"><span>Нет нужной цены?</span> <a class="lk" href="#/buyads">Объявление на покупку${ICON.chev}</a></div>
     <div class="h2 p2-h2"><h3>Цены сейчас</h3><button type="button" class="lk" data-prov="">Все ${s.models.length} моделей${ICON.chev}</button></div>
     <div class="h2-sub">Лучшая цена, % от официального прайса · 7 дней</div>
     <div class="tk p2-tk" id="p2-tick">${cards}</div>`;

@@ -208,29 +208,31 @@ button.lk {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   font-size: 12px;
   font-weight: 500;
   color: var(--ink2);
+}
+.p2-tn > span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .p2-tn .lg {
   width: 14px;
   height: 14px;
-  flex: none;
 }
 .p2-tp {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
+  display: block;
   margin-top: 6px;
-}
-.p2-tp .disp {
   font-size: 19px;
   font-weight: 600;
   letter-spacing: -.02em;
+  line-height: 1.15;
 }
-.p2-tp .num + .num {
+.p2-tch {
+  display: block;
   font-size: 11px;
   font-weight: 600;
 }
