@@ -214,7 +214,7 @@ function topupView(view, s, ctx, uid) {
       <div class="wl-l">Пополнение USDT</div>
       <p class="co-note">Доступно <b id="tp-av" class="num nw">${
     money(bal(s, `user:${uid}:available`))
-  }</b>. В симуляторе деньги приходят сразу.</p>
+  }</b>. Тестовые деньги приходят сразу.</p>
       <label class="co-l" for="tp-v">Сумма, $</label>
       <input id="tp-v" class="inp num" inputmode="decimal" autocomplete="off" placeholder="0.00">
       <div id="tp-err" class="co-msg" aria-live="polite"></div>
@@ -255,7 +255,7 @@ function withdrawView(view, s, ctx, uid) {
       <p id="wd-hint" class="co-note wl-hint">Минимум ${money(st.min_withdraw_usd)} · до ${
     money(st.auto_withdraw_max_usd)
   } уходит сразу, больше — ручная проверка</p>
-      <label class="co-flag wl-2fa"><input id="wd-2fa" type="checkbox"> Код 2FA при выводе <small>только для вида в симуляторе</small></label>
+      <label class="co-flag wl-2fa"><input id="wd-2fa" type="checkbox"> Код 2FA при выводе <small>пока только для вида</small></label>
       <div id="wd-err" class="co-msg" aria-live="polite"></div>
       <button id="wd-go" class="btn l" type="button"${
     ctx.banned ? " disabled" : ""
@@ -327,7 +327,7 @@ function statementView(view, s, uid) {
           }</td><td class="num nw">${money(x.close)}</td></tr>`
         ).join("")
       }</tbody></table>
-      <p class="co-note">В PDF — каждая строка с «баланс после», итоги по типам и пометка «СИМУЛЯТОР · не финансовый документ» на каждой странице.</p>
+      <p class="co-note">В PDF — каждая строка с «баланс после», итоги по типам и пометка «не финансовый документ» на каждой странице.</p>
       <div class="wl-acts wl-acts2">
         <button id="st-pdf" class="btn l" type="button">Скачать PDF</button>
         <button id="st-csv" class="btn l wl-sec" type="button">Скачать CSV</button>

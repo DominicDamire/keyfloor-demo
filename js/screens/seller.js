@@ -496,7 +496,7 @@ export function checkKey(view, s, ctx) {
     ${
     p
       ? `<section id="kc-pass" class="card sl-c">
-      <div class="sl-k1"><span class="mic">Паспорт ключа</span><span class="sp"></span><span class="tag">симулятор</span><span id="kc-st" class="st ${
+      <div class="sl-k1"><span class="mic">Паспорт ключа</span><span class="sp"></span><span class="tag">тест</span><span id="kc-st" class="st ${
         p.status === "Активен" ? "st-up" : "sl-dn"
       }">${p.status}</span></div>
       <div id="kc-key" class="disp num sl-pk">${esc(p.key)}</div>

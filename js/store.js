@@ -4,7 +4,7 @@ import { buildSeed } from "./seed/index.js";
 
 export const KEY = "keyfloor.sim";
 export const DATA_VERSION = 1;
-export const RESEED_NOTICE = "Симуляция обновлена до новой версии";
+export const RESEED_NOTICE = "Данные обновлены до новой версии";
 
 /** @typedef {{getItem(k:string):string|null, setItem(k:string,v:string):void}} Storage */
 

@@ -1,6 +1,6 @@
 // @ts-check
 // Sim clock: advance() runs due schedule events in time order through every rules file.
-// Sim bar: clock, +1 ч / +1 день / +7 дней, «Войти как», «Сбросить симуляцию».
+// Sim bar: clock, +1 ч / +1 день / +7 дней, «Войти как», «Сбросить данные».
 import { RULES } from "./rules/index.js";
 import { dateTime, esc } from "./fmt.js";
 import * as store from "./store.js";
@@ -97,7 +97,7 @@ export function renderSimBar(el, s) {
   // Wide screens show the sheet as a static side panel (base.css).
   el.innerHTML = `
     <div class="sim-l">
-      <button class="sim-o" type="button" aria-label="Симулятор: управление">Симулятор · <b id="sim-clock" class="num nw">${
+      <button class="sim-o" type="button" aria-label="Тест: время и события">Тест · <b id="sim-clock" class="num nw">${
     dateTime(s.now)
   }</b></button>
       <select id="sim-persona" aria-label="Войти как" title="${
@@ -106,8 +106,8 @@ export function renderSimBar(el, s) {
       <button class="sim-o sim-dn" type="button" aria-hidden="true" tabindex="-1"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
     </div>
     <div class="sim-bd" data-close></div>
-    <div class="sim-p" role="dialog" aria-label="Симулятор">
-      <div class="sim-h"><b>Симулятор</b><button class="sim-x" type="button" data-close>Готово</button></div>
+    <div class="sim-p" role="dialog" aria-label="Тест: время и события">
+      <div class="sim-h"><b>Тест: время и события</b><button class="sim-x" type="button" data-close>Готово</button></div>
       <div class="sim-k">Время</div>
       <div class="sim-r">
         <button data-adv="h" type="button">+1 ч</button>
@@ -121,7 +121,7 @@ export function renderSimBar(el, s) {
       }</div>`
       : ""
   }
-      <button id="sim-reset" type="button">Сбросить симуляцию</button>
+      <button id="sim-reset" type="button">Сбросить данные</button>
     </div>`;
 }
 
@@ -140,7 +140,7 @@ export function bindSimBar(el) {
     if (k) store.commit((s) => advance(s, step[k]));
     else if (b.dataset.act) store.commit(ACTIONS[Number(b.dataset.act)].run);
     else if (b.id === "sim-reset") {
-      if (confirm("Сбросить симуляцию к SEED? Все действия пропадут.")) {
+      if (confirm("Сбросить все данные к началу? Все действия пропадут.")) {
         store.reset();
       }
     }
