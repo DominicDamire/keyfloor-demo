@@ -38,6 +38,8 @@ export const ICON = {
     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   merchant:
     '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5 14.6 4.4l3.2-.1 1 3 2.7 1.8-1 3 1 3-2.7 1.8-1 3-3.2-.1L12 21.5l-2.6-1.9-3.2.1-1-3-2.7-1.8 1-3-1-3 2.7-1.8 1-3 3.2.1z"/><path d="m8.2 12.2 2.6 2.6 5-5.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  chev:
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
   warn:
     '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h0"/></svg>',
 };
@@ -83,6 +85,59 @@ export function statusWord(o) {
   }[/** @type {"closed"} */ (o.status)] ?? esc(o.status);
 }
 
+// ---- «Цены сейчас» ----
+// CONTRACT GAP: the app state keeps no price history (SEED.md «Sparklines» names no numbers), so
+// the 7-day change and the series shape are the P2P board's seed series. The best % is live.
+/** @type {[string, string, number][]} model id, short name (board), 7-day change % */
+const TICK = [
+  ["gpt-6.1-terra", "GPT-6.1 Terra", 2.1],
+  ["claude-sonnet-5.5", "Sonnet 5.5", -1.3],
+  ["gemini-3.1-pro", "Gemini 3.1 Pro", 0.9],
+  ["claude-opus-5.5", "Opus 5.5", 1.8],
+  ["gpt-6.1-sol", "GPT-6.1 Sol", -0.6],
+  ["gemini-3-flash", "Gemini 3 Flash", -2.2],
+  ["gemini-3.1-flash-lite", "Flash-Lite 3.1", 0.5],
+];
+/** Board's 7-point walk ending at the live best, as a 106×26 line. @param {number} best @param {number} c @param {number} seed */
+function spark(best, c, seed) {
+  const a = best / (1 + c / 100);
+  const v = Array.from({ length: 7 }, (_, i) => {
+    const t = i / 6;
+    return a + (best - a) * t +
+      0.35 * Math.sin(Math.PI * t) *
+        (Math.sin(i * 1.9 + seed) * 0.6 + Math.sin(i * 0.7 + seed * 2.1) * 0.4);
+  });
+  const lo = Math.min(...v), hi = Math.max(...v), k = hi - lo || 1;
+  const p = v.map((y, i) => [(i * 106 / 6).toFixed(1), (3 + (hi - y) / k * 20).toFixed(1)]);
+  const [x, y] = p[p.length - 1];
+  return `<svg class="p2-spk" width="106" height="26" viewBox="0 0 106 26" aria-hidden="true"><polyline points="${
+    p.join(" ")
+  }" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="2.5" fill="currentColor"/></svg>`;
+}
+/** @param {any} s @param {any[]} ads live ads */
+function prices(s, ads) {
+  const cards = TICK.map(([id, short, c], i) => {
+    const best = Math.min(
+      ...ads.filter((/** @type {any} */ a) => a.models.includes(id)).map((/** @type {any} */ a) =>
+        a.pct
+      ),
+    );
+    if (!isFinite(best)) return "";
+    const cls = c >= 0 ? "up" : "dn";
+    return `<div class="tc p2-tc" data-tick="${id}"><span class="p2-tn nw">${lg(logo(id))}${
+      esc(short)
+    }</span><span class="p2-tp"><b class="disp num nw">${
+      best.toFixed(1)
+    }%</b><span class="num nw ${cls}">${c >= 0 ? "+" : "−"}${
+      Math.abs(c).toFixed(1)
+    }%</span></span><span class="${cls}">${spark(best, c, i + 1)}</span></div>`;
+  }).join("");
+  return `<div class="p2-want"><span>Нет нужной цены?</span><a class="lk" href="#/buyads">Объявление на покупку${ICON.chev}</a></div>
+    <div class="h2 p2-h2"><h3>Цены сейчас</h3><button type="button" class="lk" data-prov="">Все ${s.models.length} моделей${ICON.chev}</button></div>
+    <div class="h2-sub">Лучшая цена, % от официального прайса · 7 дней</div>
+    <div class="tk p2-tk" id="p2-tick">${cards}</div>`;
+}
+
 // ---- П2П root ----
 let side = "buy";
 let prov = "";
@@ -124,7 +179,7 @@ export function p2p(view, s, ctx) {
   const vol = all.reduce((/** @type {number} */ x, /** @type {any} */ a) => x + a.volume_usd, 0);
   const avail = typeof s.persona === "number" ? bal(s, `user:${s.persona}:available`) : 0;
   const provModels = prov ? s.models.filter((/** @type {any} */ m) => m.provider === prov) : [];
-  view.innerHTML = `${seg}
+  view.innerHTML = `${seg}${prices(s, all)}
     <div class="p2-chips" id="p2-prov">
       <button type="button" class="chip${prov ? "" : " on"}" data-prov="">Все модели</button>${
     PROVIDERS.map(([p, l]) =>
@@ -156,31 +211,29 @@ export function p2p(view, s, ctx) {
           const own = me.includes(a.user_id);
           const k = keyOf(s, a.seller_key_id);
           const more = a.models.length - 1;
-          // Binance-style ad row: who → price → labelled limits → models + «Купить».
+          // Binance-style ad row, compact: who → price + «Купить» → Лимит · Доступно → model, stats.
           // ponytail: «Купить» is a span inside the row link (no nested interactive), same href.
           return `<a class="p2-ad p2-row${own ? " own" : ""}" ${
             own ? "" : `href="#/buy?ad=${a.id}"`
           } data-ad="${a.id}" data-seller="${esc(u.username)}">
           <span class="p2-n">${av(u, 22)}<b class="nw">${esc(shopName(u))}</b>${
             isMerchant(s.settings, u) ? merchantMark : ""
-          }<span class="sp"></span>${
+          }${k?.verified ? verified : ""}<span class="sp"></span>${
             own ? '<span class="p2-own nw">Ваш магазин</span>' : seen(s, u)
           }</span>
-          <span class="p2-st">${
-            k?.verified ? verified : ""
-          }<span class="num nw">${u.stats.success_pct}% успешно</span><span class="num nw">${
-            grp(u.stats.deals)
-          } сделок</span></span>
-          <span class="p2-px"><b class="disp num nw">${a.pct}%</b><small>от прайса</small></span>
+          <span class="p2-px"><b class="disp num nw">${a.pct}%</b><small>от прайса</small>${
+            own ? "" : '<span class="btn p2-buy">Купить</span>'
+          }</span>
           <span class="p2-kl"><small>Лимит</small><span class="num nw">${usd(a.min_usd)} – ${
             usd(a.max_usd)
-          }</span></span>
-          <span class="p2-kl"><small>Доступно</small><span class="num nw p2-vol">${
+          }</span><small>Доступно</small><span class="num nw p2-vol">${
             usd(a.volume_usd)
           }</span></span>
           <span class="p2-ft"><span class="p2-ms">${model(s, a.models[0])}${
             more ? `<span class="p2-more">+${more}</span>` : ""
-          }</span>${own ? "" : '<span class="btn p2-buy">Купить</span>'}</span>
+          }</span><span class="p2-st"><span class="num nw">${u.stats.success_pct}% успешно</span><span class="num nw">${
+            grp(u.stats.deals)
+          } сделок</span></span></span>
         </a>`;
         }).join("")
       }</div>`
