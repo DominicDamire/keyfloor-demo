@@ -184,6 +184,50 @@ export function cancelLot(s, uid, id) {
   s.schedule = s.schedule.filter((/** @type {any} */ e) => !(e.kind === "lot_end" && e.ref === id));
 }
 
+/** Take an open lot off even with bids (admin cancel, kill key): the leader's frozen money back,
+ * the seller's lot lock released, lot_end dropped. Returns the leader or null.
+ * @param {any} s @param {any} l @param {string} memo */
+export function dropLot(s, l, memo) {
+  const lead = leader(l);
+  if (lead && l.frozen_usd > 0) {
+    move(
+      s,
+      "unfreeze",
+      `user:${lead.user_id}:frozen`,
+      `user:${lead.user_id}:available`,
+      l.frozen_usd,
+      {
+        ref: l.id,
+        memo,
+      },
+    );
+    notify(s, lead.user_id, `${memo} · ${money(l.frozen_usd)} вернули`, `#/lot?id=${l.id}`);
+  }
+  releaseLock(s, l);
+  l.frozen_usd = 0;
+  l.status = "cancelled";
+  l.cancelled = true;
+  s.schedule = s.schedule.filter((/** @type {any} */ e) =>
+    !(e.kind === "lot_end" && e.ref === l.id)
+  );
+  return lead;
+}
+
+/** Admin cancel (08b): any open lot, bids or not. A final lot → «Уже закрыт». @param {any} s @param {string} id */
+export function adminCancelLot(s, id) {
+  const l = s.lots.find((/** @type {any} */ x) => x.id === id);
+  if (!l) throw new Error("Лот не найден");
+  if (l.status !== "open") throw new Error("Уже закрыт");
+  dropLot(s, l, "Лот снят администратором");
+  notify(
+    s,
+    l.user_id,
+    `Лот ${code(l)} снят администратором · залог ${money(l.deposit_usd)} вернули`,
+    `#/lot?id=${l.id}`,
+  );
+  return l;
+}
+
 /** lot_end: the leader's frozen money becomes the escrow and the lot lock the order lock
  * (re-set to D of the winning paid); no bids → no_bids and the lock is released.
  * @param {any} s @param {any} l */

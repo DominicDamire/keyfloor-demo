@@ -8,6 +8,7 @@ import { DAY } from "./core.js";
 import { lockTxns, shopName, usd } from "./orders.js";
 import { revokeKey } from "./seller.js";
 import { refOf } from "./tenders.js";
+import { dropLot } from "./auction.js";
 
 /** @param {any} s @param {number} id */
 const userOf = (s, id) => s.users.find((/** @type {any} */ u) => u.user_id === id);
@@ -311,37 +312,9 @@ export function killKey(s, key_id, actor = "admin_ops") {
     }
   }
   for (const l of s.lots) {
-    if (l.seller_key_id !== k.id || l.status !== "open") continue;
-    const lead = l.bids.find((/** @type {any} */ b) => b.status === "leading");
-    if (lead && l.frozen_usd > 0) {
-      move(
-        s,
-        "unfreeze",
-        `user:${lead.user_id}:frozen`,
-        `user:${lead.user_id}:available`,
-        l.frozen_usd,
-        {
-          ref: l.id,
-          memo: "лот снят: ключ продавца отключён",
-        },
-      );
-      notify(
-        s,
-        lead.user_id,
-        `Лот снят: ключ продавца отключён · ${money(l.frozen_usd)} вернули`,
-        `#/lot?id=${l.id}`,
-      );
+    if (l.seller_key_id === k.id && l.status === "open") {
+      dropLot(s, l, "Лот снят: ключ продавца отключён");
     }
-    move(s, "deposit_release", `user:${S}:deposit`, `user:${S}:available`, l.deposit_usd, {
-      ref: l.id,
-      memo: "возврат залога лота",
-    });
-    l.frozen_usd = 0;
-    l.status = "cancelled";
-    l.cancelled = true;
-    s.schedule = s.schedule.filter((/** @type {any} */ e) =>
-      !(e.kind === "lot_end" && e.ref === l.id)
-    );
   }
   notify(
     s,

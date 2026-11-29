@@ -7,6 +7,7 @@ import { sum } from "../ledger.js";
 import { keyLoad, shopName } from "../rules/orders.js";
 import { killKey } from "../rules/disputes.js";
 import { sha256 } from "../rules/seller.js";
+import { adminNav } from "./admin-ops.js";
 import {
   balances,
   createSimUser,
@@ -40,11 +41,6 @@ let simDraft = { role: "seller", username: "", amount: "", model: "claude-sonnet
 let killArm = null;
 let filt = { account: "", order_id: "", ref: "" };
 
-const NAV = [
-  ["", "Параметры"],
-  ["sim", "Симулятор"],
-  ["ledger", "Проводки"],
-];
 const EVENT = /** @type {Record<string, string>} */ ({
   advance: "Сдвиг времени",
   tick: "Запросы по заказам",
@@ -296,18 +292,12 @@ export function adminSettings(view, s, ctx) {
     return;
   }
   const t = new URLSearchParams(location.hash.split("?")[1] ?? "").get("t") ?? "";
-  const nav =
-    NAV.map(([k, l]) =>
-      `<a href="#/admin${k ? "?t=" + k : ""}"${
-        k === t ? ' class="on" aria-current="page"' : ""
-      }>${l}</a>`
-    ).join("") + `<a href="#/admin/ops">Операции</a>`;
-  view.innerHTML =
-    `<div class="ad" id="ad"><nav class="ad-nav" aria-label="Админка"><div class="ad-mic">Управление</div>${nav}
+  const nav = adminNav(s, "#/admin" + (t ? "?t=" + t : ""));
+  view.innerHTML = `<div class="ad" id="ad"><nav class="ad-nav" aria-label="Админка">${nav}
     <p class="ad-note">Это симулятор. Деньги, ключи и пользователи ненастоящие, время двигается вручную.</p></nav>
     <div class="ad-main">${
-      t === "sim" ? simPage(s) : t === "ledger" ? ledgerPage(s) : settingsPage(s)
-    }</div></div>`;
+    t === "sim" ? simPage(s) : t === "ledger" ? ledgerPage(s) : settingsPage(s)
+  }</div></div>`;
   const root = /** @type {HTMLElement} */ (view.querySelector("#ad"));
   const again = () => adminSettings(view, s, ctx);
   const val = (/** @type {string} */ id) =>

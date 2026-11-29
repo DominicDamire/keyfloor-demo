@@ -4,8 +4,11 @@
 // AdminSim: create a sim seller or buyer, the event log of every advance.
 import { bal, move } from "../ledger.js";
 import { money } from "../fmt.js";
-import { nextId } from "../store.js";
+import { nextId, notify } from "../store.js";
 import { M, volumeLimit } from "./core.js";
+import { adminCancel as cancelTender } from "./tenders.js";
+import { adminCancelLot } from "./auction.js";
+import { cancelAd } from "./buyads.js";
 
 /** Groups in board order (Admin.dc.html); `sim` lives on the Симулятор page. */
 export const GROUPS = [
@@ -296,4 +299,57 @@ export function onAdvance(s, _from, _to, ev) {
     kind: ev ? ev.kind : "advance",
     ref: ev ? String(ev.ref ?? "") : null,
   });
+}
+
+// ---- 08b: users, ban, cancel ----
+/** Prefix of username or shop_name, case-insensitive; "" lists everyone. @param {any} s @param {string} q */
+export const findUsers = (s, q) => {
+  const p = q.trim().replace(/^@/, "").toLowerCase();
+  return s.users.filter((/** @type {any} */ u) =>
+    !p || u.username.toLowerCase().startsWith(p) ||
+    (u.shop_name ?? "").toLowerCase().startsWith(p)
+  );
+};
+
+/** Why `uid` cannot be banned with this reason, or "". Sellers only. @param {any} s @param {number} uid @param {string} reason */
+export function banError(s, uid, reason) {
+  const u = s.users.find((/** @type {any} */ x) => x.user_id === uid);
+  if (!u) return "Пользователь не найден";
+  if (!u.is_seller) return "Блокировать можно только продавцов";
+  if (u.banned) return "Уже заблокирован";
+  if (reason.trim().length < 10) return "Причина — минимум 10 символов";
+  return "";
+}
+
+/** Ban a seller: his sell ads go off; open orders live on. @param {any} s @param {number} uid @param {string} reason */
+export function ban(s, uid, reason) {
+  const err = banError(s, uid, reason);
+  if (err) throw new Error(err);
+  const u = s.users.find((/** @type {any} */ x) => x.user_id === uid);
+  Object.assign(u, { banned: true, banned_at: s.now, ban_reason: reason.trim() });
+  for (const a of s.sell_ads) if (a.user_id === uid) a.on = false;
+  notify(s, uid, `Аккаунт заблокирован: ${u.ban_reason}`, "#/profile");
+  return u;
+}
+
+/** Unban; the ads stay off until the seller turns them on. @param {any} s @param {number} uid */
+export function unban(s, uid) {
+  const u = s.users.find((/** @type {any} */ x) => x.user_id === uid);
+  if (!u?.banned) throw new Error("Пользователь не заблокирован");
+  Object.assign(u, { banned: false, banned_at: null, ban_reason: null });
+  notify(s, uid, "Блокировка снята", "#/profile");
+  return u;
+}
+
+/** Admin cancel of a tender, lot or buy ad in any non-final status (PRD H): freezes and locks
+ * go back, orders already opened live on. Final → «Уже закрыт». `cancelled` = {actor, reason, at}.
+ * @param {any} s @param {"tender"|"lot"|"ad"} kind @param {any} id @param {string} [actor] @param {string} [reason] */
+export function cancelObject(s, kind, id, actor = "admin_ops", reason = "") {
+  const x = kind === "tender"
+    ? cancelTender(s, id)
+    : kind === "lot"
+    ? adminCancelLot(s, id)
+    : cancelAd(s, "admin_ops", id);
+  x.cancelled = { actor, reason: reason.trim() || null, at: s.now };
+  return x;
 }

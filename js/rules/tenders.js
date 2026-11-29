@@ -136,6 +136,31 @@ export function cancel(s, uid, id) {
   t.closed_at = s.now;
 }
 
+/** Admin cancel (08b): open or picking, bids or not. The budget rest unfreezes, every live bid's
+ * lock is released; orders already picked live on. A final tender → «Уже закрыт».
+ * @param {any} s @param {number} id */
+export function adminCancel(s, id) {
+  const t = findTender(s, id);
+  if (!t) throw new Error("Тендер не найден");
+  if (!["open", "picking"].includes(t.status)) throw new Error("Уже закрыт");
+  unfreezeRest(s, t);
+  const href = `#/tender?id=${t.id}`;
+  for (const b of activeBids(t)) {
+    releaseBid(s, t, b);
+    notify(
+      s,
+      b.user_id,
+      `${code(t)} снят администратором: залог ${money(b.deposit_usd)} вернулся`,
+      href,
+    );
+  }
+  t.status = "cancelled";
+  t.cancelled = true;
+  t.closed_at = s.now;
+  notify(s, t.user_id, `${code(t)} снят администратором: бюджет разморожен`, href);
+  return t;
+}
+
 /**
  * Why this bid cannot be placed, or null.
  * @param {any} s @param {number} uid @param {any} t
