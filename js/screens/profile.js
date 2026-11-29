@@ -1,0 +1,231 @@
+// @ts-check
+// Профиль root, «Компания» (AC 55) and the «Уведомления» feed (stands in for the bot).
+import { bal } from "../ledger.js";
+import { esc, money, shortDateTime } from "../fmt.js";
+import { PERSON } from "../sim.js";
+
+const chev =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const ic = (/** @type {string} */ d) =>
+  `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+
+/** [href, label, icon path] — the 11 Профиль rows in ticket order. */
+const MENU = [
+  [
+    "#/wallet",
+    "Кошелёк",
+    '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M16 12.5h2"/>',
+  ],
+  [
+    "#/orders",
+    "Мои заказы",
+    '<rect x="4.5" y="3" width="15" height="18" rx="3"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>',
+  ],
+  [
+    "#/my-ads",
+    "Мои объявления",
+    '<path d="M4 10v4h3l7 4.5v-13L7 10z"/><path d="M17.5 9a4 4 0 0 1 0 6"/>',
+  ],
+  [
+    "#/seller",
+    "Кабинет продавца",
+    '<path d="M4 9.5h16L18.5 4h-13zM5.5 9.5V20h13V9.5M10 20v-5h4v5"/>',
+  ],
+  [
+    "#/my-tenders",
+    "Мои тендеры и ставки",
+    '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6M9 18h3"/>',
+  ],
+  [
+    "#/company",
+    "Компания",
+    '<path d="M4 20V6l8-3v17M12 9h8v11M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2"/>',
+  ],
+  [
+    "#/badges",
+    "Бейджи",
+    '<circle cx="12" cy="9" r="5"/><path d="m9 13.5-1.5 7 4.5-2.5 4.5 2.5-1.5-7"/>',
+  ],
+  ["#/check", "Проверить ключ", '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2 2"/>'],
+  [
+    "#/notifications",
+    "Уведомления",
+    '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/>',
+  ],
+  [
+    "#/settings",
+    "Настройки",
+    '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+  ],
+  ["#/support", "Поддержка", '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>'],
+];
+
+/** User ids the current persona sees: the person group shares Кошелёк and notifications. @param {any} s */
+export const myIds = (s) => PERSON.ids.includes(s.persona) ? PERSON.ids : [s.persona];
+
+/** @param {any} s @param {number|string} id */
+const userOf = (s, id) => s.users.find((/** @type {any} */ u) => u.user_id === id);
+
+/** @param {any} s */
+const unread = (s) => {
+  const ids = myIds(s);
+  return s.notifications.filter((/** @type {any} */ n) => ids.includes(n.user_id) && !n.read)
+    .length;
+};
+
+/** Debug balance line until slice 07 builds Кошелёк. @param {any} s @param {number} id */
+function debugRow(s, id) {
+  const u = userOf(s, id);
+  const parts = [
+    ["Доступно", "available"],
+    ["В холде", "pending"],
+    ["Депозит", "deposit"],
+    ["На выводе", "withdrawing"],
+    ["Заморожено", "frozen"],
+  ].map(([l, a]) => [l, bal(s, `user:${id}:${a}`)])
+    .filter(([l, v]) => v !== 0 || l === "Доступно")
+    .map(([l, v]) =>
+      `<span class="nw">${l} <b class="num">${money(/** @type {number} */ (v))}</b></span>`
+    );
+  return `<div class="dbg-r"><span class="nw">${esc(u.username)}</span><span>${
+    parts.join("")
+  }</span></div>`;
+}
+
+/** @param {HTMLElement} view @param {any} s */
+export function profile(view, s) {
+  const admin = s.persona === "admin_ops";
+  const u = admin ? null : userOf(s, s.persona);
+  const person = PERSON.ids.includes(s.persona);
+  const name = admin ? "admin_ops" : s.persona === 1 ? PERSON.name : u.shop_name || u.username;
+  const sub = admin
+    ? "Администратор площадки"
+    : s.persona === 1
+    ? "@k_orlov · покупатель и продавец"
+    : s.persona === 2
+    ? `@kirill_tokens · магазин · ${PERSON.name}`
+    : u.is_seller
+    ? `@${u.username} · продавец`
+    : `@${u.username} · покупатель`;
+  const avatar = admin ? "AD" : u.avatar;
+  const bg = admin || s.persona === 1 ? "var(--act)" : u.avatar_bg;
+  const fg = admin || s.persona === 1 ? "var(--ac)" : "var(--ink)";
+  const company = u?.is_company && u.company_name ? u.company_name : "";
+  const debug = admin
+    ? `<div class="dbg-r"><span>platform:fee</span><span>Комиссия <b class="num nw">${
+      money(bal(s, "platform:fee"))
+    }</b></span></div>`
+    : (person ? PERSON.ids : [s.persona]).map((id) => debugRow(s, /** @type {number} */ (id)))
+      .join("");
+  const n = unread(s);
+
+  view.innerHTML = `
+    <div class="pf-top">
+      <span class="av" style="width:46px;height:46px;font-size:16px;background:${bg};color:${fg};box-shadow:0 0 0 2px #fff,0 0 0 3px var(--ln2)">${
+    esc(avatar)
+  }</span>
+      <div class="pf-id">
+        <div id="pf-name" class="disp nw">${esc(name)}</div>
+        <div class="nw pf-sub">${esc(sub)}</div>
+        <div id="pf-company" class="nw pf-sub"${company ? "" : " hidden"}>${esc(company)}</div>
+      </div>
+    </div>
+    <div id="pf-debug" class="card dbg">
+      <div class="mic">Баланс · отладка до слайса 07</div>${debug}
+    </div>
+    <nav id="pf-menu" class="card pf-menu">${
+    MENU.map(([h, l, d]) =>
+      `<a class="li" href="${h}"><span>${ic(d)}</span><b>${l}</b>${
+        h === "#/notifications"
+          ? `<small><span id="pf-unread" class="unread num"${
+            n ? "" : " hidden"
+          }>${n}</span></small>`
+          : h === "#/company"
+          ? `<small>${company ? "вкл" : "выкл"}</small>`
+          : "<small></small>"
+      }${chev}</a>`
+    ).join("")
+  }</nav>`;
+}
+
+/** «Компания»: flag + name, 2–80 chars (AC 55). @param {HTMLElement} view @param {any} s @param {any} ctx */
+export function company(view, s, ctx) {
+  const u = s.persona === "admin_ops" ? null : userOf(s, s.persona);
+  if (!u) {
+    view.innerHTML = `<div class="stub"><p>У admin_ops нет профиля компании.</p></div>`;
+    return;
+  }
+  view.innerHTML = `
+    <div class="card co">
+      <label class="co-flag"><input id="co-flag" type="checkbox"${u.is_company ? " checked" : ""}${
+    ctx.banned ? " disabled" : ""
+  }> Покупаю от имени компании</label>
+      <label class="co-l" for="co-name">Название компании</label>
+      <input id="co-name" class="inp" maxlength="120" autocomplete="organization" value="${
+    esc(u.company_name ?? "")
+  }"${u.is_company && !ctx.banned ? "" : " disabled"}>
+      <div id="co-msg" class="co-msg" aria-live="polite"></div>
+      <p class="co-note">Название видно в ваших объявлениях на покупку, тендерах и в админке.</p>
+      <button id="co-save" class="btn l" type="button"${
+    ctx.banned ? " disabled" : ""
+  }>Сохранить</button>
+    </div>`;
+  const flag = /** @type {HTMLInputElement} */ (view.querySelector("#co-flag"));
+  const inp = /** @type {HTMLInputElement} */ (view.querySelector("#co-name"));
+  const msg = /** @type {HTMLElement} */ (view.querySelector("#co-msg"));
+  const valid = () => {
+    const len = inp.value.trim().length;
+    const ok = !flag.checked || (len >= 2 && len <= 80);
+    msg.textContent = ok ? "" : "Название от 2 до 80 символов";
+    return ok;
+  };
+  flag.addEventListener("change", () => {
+    inp.disabled = !flag.checked;
+    if (flag.checked) inp.focus();
+    msg.textContent = "";
+  });
+  inp.addEventListener("input", valid);
+  /** @type {HTMLElement} */ (view.querySelector("#co-save")).addEventListener("click", () => {
+    if (!valid()) return;
+    const on = flag.checked;
+    const nm = inp.value.trim();
+    ctx.commit((/** @type {any} */ st) => {
+      const x = userOf(st, u.user_id);
+      x.is_company = on;
+      x.company_name = on ? nm : null;
+    });
+    location.hash = "#/profile";
+  });
+}
+
+/** «Уведомления»: newest first; a tap marks read and follows href. @param {HTMLElement} view @param {any} s @param {any} ctx */
+export function notifications(view, s, ctx) {
+  const ids = myIds(s);
+  const list = s.notifications.filter((/** @type {any} */ n) => ids.includes(n.user_id))
+    .slice().reverse();
+  view.innerHTML = list.length
+    ? `<div class="card nf">${
+      list.map((/** @type {any} */ n) =>
+        `<a href="${esc(n.href ?? "#/profile")}" data-id="${n.id}"${
+          n.read ? "" : ' class="new"'
+        }><span>${esc(n.text)}</span><small class="num nw">${n.read ? "" : "<em>новое</em> · "}${
+          shortDateTime(n.at)
+        }</small></a>`
+      ).join("")
+    }</div>`
+    : `<div class="stub"><p>Уведомлений пока нет.</p></div>`;
+  view.querySelector(".nf")?.addEventListener("click", (e) => {
+    const a = /** @type {HTMLAnchorElement|null} */ (
+      /** @type {HTMLElement} */ (e.target).closest("a[data-id]")
+    );
+    if (!a) return;
+    e.preventDefault();
+    const id = Number(a.dataset.id);
+    const href = a.getAttribute("href") ?? "#/profile";
+    ctx.commit((/** @type {any} */ st) => {
+      const n = st.notifications.find((/** @type {any} */ x) => x.id === id);
+      if (n) n.read = true;
+    });
+    location.hash = href;
+  });
+}

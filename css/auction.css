@@ -1,0 +1,49 @@
+/* Аукцион: lot list, lot detail, bid form, «Выставить лот». Statuses are plain text, no pills. */
+.au .h2{margin-top:4px}
+.au .h2 .btn{display:inline-flex;align-items:center;text-decoration:none}
+.au-h{margin-top:22px}
+.au-h+.au-list{margin-top:10px}
+.au-list{overflow:hidden}
+.au-lot{display:block;padding:12px 14px;color:inherit;text-decoration:none}
+.au-lot+.au-lot{border-top:1px solid var(--ln)}
+.au-l1,.au-l2{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.au-l1 b{font-size:20px;font-weight:650;letter-spacing:-.02em}
+.au-l2{margin-top:3px}
+.au-l2 small{font-size:12.5px;color:var(--ink3)}
+.au-l2 small b{color:var(--ink);font-weight:600}
+.au-m{display:inline-flex;align-items:center;gap:7px;font-size:14.5px;font-weight:600;min-width:0}
+.au-left{font-size:13px;font-weight:600}
+.au-wn{color:var(--wn)}
+.au-empty{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:28px 2px}
+.au-empty b{font-size:16px;font-weight:600}
+.au-empty .btn{display:inline-flex;align-items:center;text-decoration:none}
+
+/* lot detail */
+.au-head{padding:14px}
+.au-head>small{display:block;margin-top:4px;font-size:13px;color:var(--ink3)}
+.au-head>small b{color:var(--ink);font-weight:600}
+.au-big{font-size:17px}
+.au-timer{display:grid;grid-template-columns:1fr auto;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--ln)}
+.au-timer>div:last-child{text-align:right}
+.au-timer b{display:block;margin-top:3px;font-size:26px;font-weight:650;letter-spacing:-.02em}
+.au-won{margin-top:12px;padding:12px 14px}
+.au-won b{font-size:15px;font-weight:650}
+.au-won>small:last-child{display:block;margin-top:4px;font-size:12.5px;color:var(--ink3)}
+.au-hist{margin-top:12px;padding:12px 14px 4px}
+.au-hist .p2-h{display:flex;justify-content:space-between;align-items:baseline}
+.au-hist .p2-h small{font-size:12px;color:var(--ink3)}
+.au-bid{display:grid;grid-template-columns:44px 1fr auto auto;gap:10px;align-items:baseline;padding:9px 0;font-size:13px}
+.au-bid+.au-bid,.au-hist .p2-h+div .au-bid:first-child{border-top:1px solid var(--ln)}
+.au-bid b{font-size:15px;font-weight:650}
+.au-bid>span:nth-child(2){color:var(--ink2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.au-bid[data-st="outbid"] .st{color:var(--ink3)}
+.au-form{margin-top:4px}
+.au-form .p2-kv{margin-top:14px}
+#au-err,#ln-err{margin-top:12px}
+.au-ghost{background:var(--fill);color:var(--dn)}
+
+/* «Выставить лот» */
+.au-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.au-2>div{min-width:0}
+.au-seg{display:flex;margin-top:8px}
+.au-seg button{flex:1}

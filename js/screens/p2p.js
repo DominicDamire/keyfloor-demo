@@ -1,0 +1,571 @@
+// @ts-check
+// П2П root (Купить / Продать), the buy flow (Сумма → Оплата → Заказ открыт), order detail and
+// «Мои заказы». Boards: P2P.dc.html, Buy.dc.html, Order.dc.html.
+import { bal } from "../ledger.js";
+import { dateTime, esc, money, shortDateTime } from "../fmt.js";
+import { isMerchant, quote } from "../rules/core.js";
+import { buy as buyOrder, buyError, listAds, shopName, usd } from "../rules/orders.js";
+import { myIds } from "./profile.js";
+
+const PROVIDERS = [
+  ["OpenAI", "openai"],
+  ["Anthropic", "claude"],
+  ["Google", "gemini"],
+  ["OpenRouter", "openrouter"],
+];
+/** model id → maker logo (SEED «Model logos»). @param {string} id */
+const logo = (id) =>
+  (/** @type {[string, string][]} */ ([
+    ["gpt", "openai"],
+    ["claude", "claude"],
+    [
+      "gemini",
+      "gemini",
+    ],
+    ["deepseek", "deepseek"],
+    ["qwen", "qwen"],
+    ["llama", "meta"],
+    ["mistral", "mistral"],
+  ]))
+    .find(([p]) => id.startsWith(p))?.[1] ?? "openrouter";
+const lg = (/** @type {string} */ name) => `<i class="lg lg-${name}" aria-hidden="true"></i>`;
+/** @param {any} s @param {string} id */
+const label = (s, id) => s.models.find((/** @type {any} */ m) => m.id === id)?.label ?? id;
+/** Logo + model name, never the logo alone. @param {any} s @param {string} id */
+export const model = (s, id) => `<span class="p2-m nw">${lg(logo(id))}${esc(label(s, id))}</span>`;
+export const ICON = {
+  check:
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  merchant:
+    '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5 14.6 4.4l3.2-.1 1 3 2.7 1.8-1 3 1 3-2.7 1.8-1 3-3.2-.1L12 21.5l-2.6-1.9-3.2.1-1-3-2.7-1.8 1-3-1-3 2.7-1.8 1-3 3.2.1z"/><path d="m8.2 12.2 2.6 2.6 5-5.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  warn:
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h0"/></svg>',
+};
+const merchantMark = '<span class="p2-mer" title="Мерчант" aria-label="Мерчант">' +
+  ICON.merchant + "</span>";
+const verified = `<span class="p2-ok nw">${ICON.check}Проверен</span>`;
+const grp = (/** @type {number} */ n) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
+
+/** @param {any} s @param {number} id */
+const userOf = (s, id) => s.users.find((/** @type {any} */ u) => u.user_id === id);
+/** «онлайн» or «12 мин назад». @param {any} s @param {any} u */
+function seen(s, u) {
+  if (u.online) return '<span class="p2-on">онлайн</span>';
+  const min = Math.round((Date.parse(s.now) - Date.parse(u.last_seen ?? s.now)) / 60e3);
+  return `<span class="p2-off nw">${
+    min < 60 ? `${min} мин назад` : `${Math.round(min / 60)} ч назад`
+  }</span>`;
+}
+export const av = (/** @type {any} */ u, size = 40) =>
+  `<span class="av" style="width:${size}px;height:${size}px;font-size:${
+    size > 40 ? 15 : 13
+  }px;background:${esc(u.avatar_bg)}">${esc(u.avatar)}</span>`;
+/** @param {any} s @param {number} id */
+const keyOf = (s, id) => s.seller_keys.find((/** @type {any} */ k) => k.id === id);
+const params = () => new URLSearchParams(location.hash.split("?")[1] ?? "");
+/** Bottom CTA on pushed screens. @param {string} id @param {string} text @param {string} [small] */
+const cta = (id, text, small = "") =>
+  `<div class="p2-cta"><button id="${id}" class="btn l" type="button">${text}${
+    small ? ` <small class="num">${small}</small>` : ""
+  }</button></div>`;
+
+/** Status word in its colour, weight 500, no pill. @param {any} o */
+export function statusWord(o) {
+  if (o.status === "active") {
+    return o.used_usd > 0
+      ? '<span class="st st-up">Используется</span>'
+      : '<span class="st st-ac">Оплачен</span>';
+  }
+  return {
+    closed: '<span class="st st-mu">Использован</span>',
+    expired: '<span class="st st-wn">Истёк</span>',
+    refunded: '<span class="st st-mu">Возвращён</span>',
+  }[/** @type {"closed"} */ (o.status)] ?? esc(o.status);
+}
+
+// ---- П2П root ----
+let side = "buy";
+let prov = "";
+let pick = "";
+
+/** @param {HTMLElement} view @param {any} s @param {any} ctx */
+export function p2p(view, s, ctx) {
+  const seg = `<div class="p2-seg" role="tablist">${
+    [["buy", "Купить"], ["sell", "Продать"]].map(([k, l]) =>
+      `<button type="button" role="tab" data-side="${k}" aria-selected="${side === k}"${
+        side === k ? ' class="on"' : ""
+      }>${l}</button>`
+    ).join("")
+  }</div>`;
+  if (side === "sell") {
+    view.innerHTML = seg + '<div id="p2-sell"></div>';
+    import("./buyads.js").then((m) => {
+      const el = /** @type {HTMLElement|null} */ (view.querySelector("#p2-sell"));
+      if (!el) return;
+      if (typeof (/** @type {any} */ (m)).sell === "function") {
+        /** @type {any} */ (m).sell(el, s, ctx);
+      } else {
+        el.innerHTML =
+          '<div class="stub"><b>Продать</b><p>Скоро.</p><p>Продажа в объявления на покупку.</p></div>';
+      }
+    });
+    bindRoot(view, s, ctx);
+    return;
+  }
+  const all = listAds(s);
+  const ads = all.filter((/** @type {any} */ a) =>
+    a.models.some((/** @type {string} */ m) =>
+      (!prov || s.models.find((/** @type {any} */ x) => x.id === m)?.provider === prov) &&
+      (!pick || m === pick)
+    )
+  );
+  const me = myIds(s);
+  const sellers = new Set(all.map((/** @type {any} */ a) => a.user_id)).size;
+  const vol = all.reduce((/** @type {number} */ x, /** @type {any} */ a) => x + a.volume_usd, 0);
+  const avail = typeof s.persona === "number" ? bal(s, `user:${s.persona}:available`) : 0;
+  const provModels = prov ? s.models.filter((/** @type {any} */ m) => m.provider === prov) : [];
+  view.innerHTML = `${seg}
+    <div class="p2-chips" id="p2-prov">
+      <button type="button" class="chip${prov ? "" : " on"}" data-prov="">Все модели</button>${
+    PROVIDERS.map(([p, l]) =>
+      `<button type="button" class="chip${prov === p ? " on" : ""}" data-prov="${p}">${
+        lg(l)
+      }${p}</button>`
+    ).join("")
+  }</div>${
+    provModels.length
+      ? `<div class="p2-chips" id="p2-model">${
+        provModels.map((/** @type {any} */ m) =>
+          `<button type="button" class="chip${pick === m.id ? " on" : ""}" data-model="${m.id}">${
+            lg(logo(m.id))
+          }${esc(m.label)}</button>`
+        ).join("")
+      }</div>`
+      : ""
+  }
+    <div class="p2-sum"><span id="p2-total" class="nw">${sellers} продавцов · объём <b class="num">${
+    usd(vol)
+  }</b></span><span class="nw">Доступно <b id="p2-avail" class="num">${
+    money(avail)
+  }</b></span></div>
+    ${
+    ads.length
+      ? `<div class="card p2-list" id="p2-ads">${
+        ads.map((/** @type {any} */ a) => {
+          const u = userOf(s, a.user_id);
+          const own = me.includes(a.user_id);
+          const k = keyOf(s, a.seller_key_id);
+          const more = a.models.length - 1;
+          return `<a class="or p2-ad${own ? " own" : ""}" ${
+            own ? "" : `href="#/buy?ad=${a.id}"`
+          } data-ad="${a.id}" data-seller="${esc(u.username)}">
+          ${av(u)}
+          <span class="p2-mid">
+            <span class="p2-n"><b class="nw">${esc(shopName(u))}</b>${
+            isMerchant(s.settings, u) ? merchantMark : ""
+          }${own ? '<span class="p2-own nw">Ваш магазин</span>' : seen(s, u)}</span>
+            <span class="p2-ms">${model(s, a.models[0])}${
+            more ? `<span class="p2-more">+${more}</span>` : ""
+          }</span>
+            <span class="p2-st">${
+            k?.verified ? verified : ""
+          }<span class="num nw">${u.stats.success_pct}% · ${grp(u.stats.deals)}</span></span>
+          </span>
+          <span class="p2-r">
+            <b class="disp num nw">${a.pct}%</b>
+            <span class="num nw p2-vol">${usd(a.volume_usd)}</span>
+            <small class="num nw">${usd(a.min_usd)} – ${usd(a.max_usd)}</small>
+          </span>
+        </a>`;
+        }).join("")
+      }</div>`
+      : `<div class="stub"><p>По этой модели объявлений нет.</p><button class="btn" type="button" data-prov="">Все модели</button></div>`
+  }`;
+  bindRoot(view, s, ctx);
+}
+
+/** @param {HTMLElement} view @param {any} s @param {any} ctx */
+function bindRoot(view, s, ctx) {
+  view.onclick = (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest("button");
+    if (!b) return;
+    if (b.dataset.side) side = b.dataset.side;
+    else if (b.dataset.prov !== undefined) {
+      prov = b.dataset.prov;
+      pick = "";
+    } else if (b.dataset.model) pick = pick === b.dataset.model ? "" : b.dataset.model;
+    else return;
+    p2p(view, s, ctx);
+  };
+}
+
+// ---- buy flow: #/buy?ad=N → #/buy?ad=N&v=μ$ → #/buy?paid=KP-… ----
+/** The pz_ token is shown in full once, right after payment. @type {{id:string, token:string}|null} */
+let reveal = null;
+
+/** @param {number} at @param {string[][]} steps [title, sub] */
+const stepper = (at, steps) =>
+  `<ol class="p2-steps">${
+    steps.map(([t, sub], i) =>
+      `<li class="${i < at ? "done" : i === at ? "cur" : ""}"><i>${
+        i < at ? ICON.check : ""
+      }</i><b>${t}</b><small class="nw">${esc(sub)}</small></li>`
+    ).join("")
+  }</ol>`;
+
+/** Seller card shared by Сумма and Оплата. @param {any} s @param {any} ad @param {string} [extra] */
+function sellerCard(s, ad, extra = "") {
+  const u = userOf(s, ad.user_id);
+  const k = keyOf(s, ad.seller_key_id);
+  return `<div class="card p2-sc${u.online ? "" : " off"}">
+    <div class="p2-sh">${av(u, 44)}<span class="p2-mid">
+      <span class="p2-n"><b class="nw">${esc(shopName(u))}</b>${
+    isMerchant(s.settings, u) ? `<span class="p2-mt nw">${ICON.merchant}Мерчант</span>` : ""
+  }</span>
+      <span class="p2-st">${k?.verified ? verified : ""}${seen(s, u)}<span class="num nw">${
+    grp(u.stats.deals)
+  } сделок · ${u.stats.success_pct}%</span></span>
+    </span><span class="p2-r"><b class="disp num nw">${ad.pct}%</b><small>от прайса</small></span></div>
+    <div class="p2-models">${
+    ad.models.map((/** @type {string} */ m) => model(s, m)).join("")
+  }</div>${extra}</div>`;
+}
+
+/** @param {HTMLElement} view @param {any} s @param {any} ctx */
+export function buy(view, s, ctx) {
+  const q = params();
+  if (q.get("paid")) return paidScreen(view, s, /** @type {string} */ (q.get("paid")));
+  const ad = s.sell_ads.find((/** @type {any} */ a) => a.id === Number(q.get("ad")));
+  if (!ad) {
+    view.innerHTML =
+      `<div class="stub"><p>Объявление не найдено.</p><a class="btn" href="#/p2p">К объявлениям</a></div>`;
+    return;
+  }
+  const buyer = typeof s.persona === "number" ? s.persona : null;
+  const u = userOf(s, ad.user_id);
+  const v = Number(q.get("v")) || 0;
+  if (!v || buyer === null) return amountStep(view, s, ctx, ad, u, buyer);
+  const paid = quote(v, ad.pct);
+  const k = keyOf(s, ad.seller_key_id);
+  const avail = bal(s, `user:${buyer}:available`);
+  const until = dateTime(
+    new Date(Date.parse(s.now) + s.settings.package_days * 864e5).toISOString(),
+  );
+  view.innerHTML = `${
+    stepper(2, [["Продавец", shopName(u)], ["Сумма", usd(v)], ["Оплата", "в эскроу"]])
+  }
+    <div id="buy-err" class="p2-err" role="alert" hidden></div>
+    ${
+    sellerCard(
+      s,
+      ad,
+      `<dl class="p2-kv" id="buy-sum">
+      <div><dt>Пакет</dt><dd class="num nw">${usd(v)} по прайсу</dd></div>
+      <div><dt>К оплате</dt><dd class="num nw" id="buy-pay"><b>${money(paid)}</b></dd></div>
+      <div><dt>Срок</dt><dd class="nw">${s.settings.package_days} дней, до ${until}</dd></div>
+      <div><dt>Ключ продавца</dt><dd class="num nw">••••${esc(k?.key_last4)} · ${
+        esc(k?.tier ?? "")
+      }</dd></div>
+      <div><dt>Баланс</dt><dd class="num nw" id="buy-bal">${money(avail)} → ${
+        money(avail - paid)
+      }</dd></div>
+    </dl>`,
+    )
+  }
+    <p class="p2-note">${ICON.warn}<span>Запросы идут через ключ продавца, хранение отключено (store=false). Не отправляйте пароли, ключи и личные данные.</span></p>
+    <label class="p2-agree"><input id="buy-agree" type="checkbox" checked> Согласен с правилами сделки: споры решаются по логам шлюза, вручную — только жалобы на качество ответов.</label>
+    <div class="p2-pad"></div>
+    ${cta("buy-pay-btn", `Оплатить ${money(paid)}`, "в эскроу")}`;
+  const btn = /** @type {HTMLButtonElement} */ (view.querySelector("#buy-pay-btn"));
+  const agree = /** @type {HTMLInputElement} */ (view.querySelector("#buy-agree"));
+  agree.onchange = () => (btn.disabled = !agree.checked);
+  btn.disabled = ctx.banned;
+  btn.onclick = () => {
+    if (btn.dataset.other) {
+      location.hash = "#/p2p";
+      return;
+    }
+    try {
+      const o = ctx.commit((/** @type {any} */ st) => buyOrder(st, buyer, ad.id, v));
+      reveal = { id: o.id, token: o.token };
+      location.hash = `#/buy?paid=${o.id}`;
+    } catch (e) {
+      const err = /** @type {HTMLElement} */ (view.querySelector("#buy-err"));
+      err.innerHTML = `${ICON.warn}<span>${esc(/** @type {Error} */ (e).message)}</span>`;
+      err.hidden = false;
+      view.querySelector(".p2-sc")?.classList.add("off");
+      btn.textContent = "Выбрать другого продавца";
+      btn.dataset.other = "1";
+      scrollTo(0, 0);
+    }
+  };
+}
+
+/** @param {HTMLElement} view @param {any} s @param {any} ctx @param {any} ad @param {any} u @param {number|null} buyer */
+function amountStep(view, s, ctx, ad, u, buyer) {
+  const start = Math.min(20e6, ad.max_usd);
+  view.innerHTML = `${
+    stepper(1, [["Продавец", shopName(u)], ["Сумма", "пакет"], ["Оплата", "в эскроу"]])
+  }
+    ${
+    sellerCard(
+      s,
+      ad,
+      `<div class="p2-3"><span><small>Лимиты</small><b class="num nw">${usd(ad.min_usd)} – ${
+        usd(ad.max_usd)
+      }</b></span><span><small>Остаток</small><b class="num nw">${
+        usd(ad.volume_usd)
+      }</b></span><span><small>Ответ p50</small><b class="num nw">${u.stats.p50_ms} мс</b></span></div>`,
+    )
+  }
+    <label class="co-l p2-lab" for="buy-v">Пакет: сколько использования по прайсу</label>
+    <div class="p2-in"><span>$</span><input id="buy-v" class="num" inputmode="decimal" autocomplete="off" value="${
+    start / 1e6
+  }"><small>USD</small></div>
+    <div class="p2-chips p2-pre">${
+    [5, 20, 50, 100].map((x) => `<button type="button" class="chip" data-v="${x}">$${x}</button>`)
+      .join("")
+  }</div>
+    <p class="p2-hint num">от ${usd(ad.min_usd)} до ${usd(ad.max_usd)} за заказ · остаток ${
+    usd(ad.volume_usd)
+  }</p>
+    <div class="card p2-prev"><small>Вы платите</small><div><b id="buy-paid" class="disp num nw"></b><span class="nw">→ использование на <b id="buy-use" class="num"></b></span></div></div>
+    <div id="buy-err" class="p2-err" role="alert" hidden></div>
+    <div class="p2-pad"></div>
+    ${cta("buy-next", "Далее", "")}`;
+  const inp = /** @type {HTMLInputElement} */ (view.querySelector("#buy-v"));
+  const err = /** @type {HTMLElement} */ (view.querySelector("#buy-err"));
+  const next = /** @type {HTMLButtonElement} */ (view.querySelector("#buy-next"));
+  const val = () => Math.round(Number(inp.value.replace(",", ".").replace(/\s/g, "")) * 1e6) || 0;
+  const upd = () => {
+    const v = val();
+    /** @type {HTMLElement} */ (view.querySelector("#buy-paid")).textContent = money(
+      quote(v, ad.pct),
+    );
+    /** @type {HTMLElement} */ (view.querySelector("#buy-use")).textContent = usd(v);
+    next.innerHTML = `Далее <small class="num">${money(quote(v, ad.pct))}</small>`;
+    err.hidden = true;
+  };
+  upd();
+  inp.oninput = upd;
+  view.querySelector(".p2-pre")?.addEventListener("click", (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest("button");
+    if (!b) return;
+    inp.value = String(b.dataset.v);
+    upd();
+  });
+  next.disabled = buyer === null || ctx.banned;
+  next.onclick = () => {
+    const v = val();
+    const msg = buyError(s, /** @type {number} */ (buyer), ad, v, false);
+    if (msg) {
+      err.innerHTML = `${ICON.warn}<span>${esc(msg)}</span>`;
+      err.hidden = false;
+      return;
+    }
+    location.hash = `#/buy?ad=${ad.id}&v=${v}`;
+  };
+}
+
+/** «Заказ открыт»: balance after, escrow, and the token in full this one time. @param {HTMLElement} view @param {any} s @param {string} id */
+function paidScreen(view, s, id) {
+  const o = s.orders.find((/** @type {any} */ x) => x.id === id);
+  if (!o) {
+    view.innerHTML = `<div class="stub"><p>Заказ не найден.</p></div>`;
+    return;
+  }
+  const u = userOf(s, o.seller_id);
+  const k = keyOf(s, o.seller_key_id);
+  const full = reveal?.id === id;
+  view.innerHTML = `
+    <div class="card p2-ok-h"><span class="p2-tick">${ICON.check}</span><span class="p2-mid"><b class="disp">Заказ открыт</b><small class="num nw">${id} · ${
+    dateTime(o.created_at)
+  }</small></span><span class="st st-ac">Оплачен</span></div>
+    ${
+    stepper(2, [["Оплачено", shortDateTime(o.created_at).split(", ")[1]], ["Токен pz_", "выдан"], [
+      "Используется",
+      "до " + shortDateTime(o.expires_at).split(",")[0],
+    ]])
+  }
+    <div class="card p2-bal"><small>Доступно · USD</small><b id="paid-avail" class="disp num nw">${
+    money(bal(s, `user:${o.buyer_id}:available`))
+  }</b>
+      <div class="p2-3"><span><small>Оплачено</small><b class="num nw">${
+    money(o.paid_usd)
+  }</b></span><span><small>Выводится</small><b class="num nw">${
+    money(bal(s, `user:${o.buyer_id}:withdrawing`))
+  }</b></span><span><small>Заказ</small><b class="num nw">${id}</b></span></div></div>
+    <div class="card p2-tok"><div class="h2"><h3>Токен доступа</h3>${
+    full ? '<button id="tok-copy" class="btn" type="button">Скопировать</button>' : ""
+  }</div>
+      <code id="tok">${full ? esc(o.token) : "pz_••••" + esc(o.token.slice(-4))}</code>
+      <small>${
+    full
+      ? "Показан один раз. Сохраните его: дальше видно только pz_••••" + esc(o.token.slice(-4)) +
+        "."
+      : "Токен показывался один раз, сразу после оплаты."
+  }</small></div>
+    <dl class="card p2-kv p2-kvc">
+      <div><dt>Продавец</dt><dd class="nw">${esc(shopName(u))}</dd></div>
+      <div><dt>Пакет</dt><dd class="num nw">${
+    usd(o.package_usd)
+  } по прайсу · ${o.price_pct}%</dd></div>
+      <div><dt>В эскроу</dt><dd class="num nw" id="paid-esc">${
+    money(bal(s, "escrow:" + id))
+  }</dd></div>
+      <div><dt>Действует до</dt><dd class="num nw">${dateTime(o.expires_at)}</dd></div>
+      <div><dt>Ключ продавца</dt><dd class="num nw">••••${esc(k?.key_last4)}</dd></div>
+    </dl>
+    <div class="p2-pad"></div>
+    ${cta("paid-open", `Открыть заказ ${id}`, "")}`;
+  /** @type {HTMLElement} */ (view.querySelector("#paid-open")).onclick = () => {
+    reveal = null;
+    location.hash = `#/order?id=${id}`;
+  };
+  const copy = /** @type {HTMLElement|null} */ (view.querySelector("#tok-copy"));
+  if (copy) {
+    copy.onclick = () =>
+      navigator.clipboard?.writeText(o.token).then(
+        () => (copy.textContent = "Скопировано"),
+        () => (copy.textContent = "Выделите и скопируйте"),
+      );
+  }
+}
+
+// ---- order detail ----
+/** @param {HTMLElement} view @param {any} s */
+export function order(view, s) {
+  reveal = null;
+  const id = params().get("id") ?? "";
+  const o = s.orders.find((/** @type {any} */ x) => x.id === id);
+  if (!o) {
+    view.innerHTML = `<div class="stub"><p>Заказ не найден.</p></div>`;
+    return;
+  }
+  const seller = userOf(s, o.seller_id), buyer = userOf(s, o.buyer_id);
+  const k = keyOf(s, o.seller_key_id);
+  const esc0 = bal(s, "escrow:" + id);
+  const log = s.usage.filter((/** @type {any} */ u) => u.order_id === id).slice().reverse();
+  const pct = Math.min(100, Math.round(o.used_usd / o.package_usd * 100));
+  const tok = o.token_revoked
+    ? '<span class="st st-mu">отозван</span>'
+    : '<span class="st st-up">активен</span>';
+  view.innerHTML = `
+    <div class="card p2-oh">
+      <div class="p2-ot"><b class="disp num nw" id="ord-id">${id}</b><span id="ord-status">${
+    statusWord(o)
+  }</span></div>
+      <div class="p2-sub nw">${esc(shopName(seller))} → @${esc(buyer.username)} · ${
+    dateTime(o.created_at)
+  }</div>
+      <div class="p2-models">${
+    o.models.map((/** @type {string} */ m) => model(s, m)).join("")
+  }</div>
+      <div class="p2-3 p2-nums">
+        <span><small>Использовано</small><b class="num nw" id="ord-used">${
+    money(o.used_usd)
+  }</b></span>
+        <span><small>Списано</small><b class="num nw" id="ord-charged">${
+    money(o.charged_usd)
+  }</b></span>
+        <span><small>В эскроу</small><b class="num nw" id="ord-escrow">${money(esc0)}</b></span>
+      </div>
+      <div class="bar" aria-label="Использовано ${pct}%"><i style="width:${pct}%"></i></div>
+      <div class="p2-sub num nw">${pct}% пакета ${
+    usd(o.package_usd)
+  } · ${o.price_pct}% от прайса</div>
+    </div>
+    <dl class="card p2-kv p2-kvc">
+      <div><dt>Токен</dt><dd class="nw"><code id="ord-token">pz_••••${
+    esc(o.token.slice(-4))
+  }</code> · <span id="ord-tok-st">${tok}</span></dd></div>
+      <div><dt>Ключ продавца</dt><dd class="num nw">••••${esc(k?.key_last4)}${
+    k?.tier ? " · " + esc(k.tier) : ""
+  }</dd></div>
+      <div><dt>Оплачено</dt><dd class="num nw">${money(o.paid_usd)}</dd></div>
+      <div><dt>Залог продавца</dt><dd class="num nw">${money(o.deposit_usd)}</dd></div>
+      <div><dt>${o.closed_at ? "Закрыт" : "Действует до"}</dt><dd class="num nw" id="ord-end">${
+    dateTime(o.closed_at ?? o.expires_at)
+  }</dd></div>
+    </dl>
+    <div class="p2-acts">
+      <button id="ord-pdf" class="btn p2-ghost" type="button"${
+    ["closed", "expired", "refunded"].includes(o.status) ? "" : " disabled"
+  }>Чек (PDF)</button>
+      <a id="ord-chat" class="btn p2-ghost" href="#/chat?order=${id}">Чат</a>
+    </div>
+    <div class="h2 p2-h"><h3>Использование</h3><span class="p2-sub num" id="ord-n">${log.length} запросов</span></div>
+    ${
+    log.length
+      ? `<div class="card p2-log" id="ord-log">${
+        log.map((/** @type {any} */ u) =>
+          `<div class="p2-lr"><span class="num nw p2-t">${
+            shortDateTime(u.at).split(", ")[1]
+          }</span><span class="p2-lm">${model(s, u.model)}<small class="num nw">${
+            (u.in_tokens / 1000).toFixed(1)
+          }k / ${
+            (u.out_tokens / 1000).toFixed(1)
+          }k ток.</small></span><span class="p2-lc"><b class="num nw">${
+            money(u.cost_usd)
+          }</b><small class="num nw">${money(u.charged_usd)}</small></span></div>`
+        ).join("")
+      }</div>`
+      : '<p class="p2-empty">Запросов пока не было.</p>'
+  }`;
+  // 07: «Чек (PDF)» on a finished order
+  view.querySelector("#ord-pdf")?.addEventListener("click", async () => {
+    const pdf = await import("./pdf.js");
+    pdf.download(await pdf.receiptPdf(s, id), `keyfloor-receipt-${id}.pdf`, "application/pdf");
+  });
+}
+
+// ---- Мои заказы ----
+let tab = "bought";
+
+/** @param {HTMLElement} view @param {any} s */
+export function orders(view, s) {
+  reveal = null;
+  const me = myIds(s);
+  const bought = s.orders.filter((/** @type {any} */ o) => me.includes(o.buyer_id));
+  const sold = s.orders.filter((/** @type {any} */ o) => me.includes(o.seller_id));
+  const list = (tab === "bought" ? bought : sold).slice().sort((
+    /** @type {any} */ a,
+    /** @type {any} */ b,
+  ) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const who = (/** @type {any} */ o) => {
+    if (tab === "bought") return shopName(userOf(s, o.seller_id));
+    const n = userOf(s, o.buyer_id).username;
+    return n[0] + "***" + n.at(-1);
+  };
+  view.innerHTML = `<div class="p2-seg" role="tablist">${
+    [["bought", `Купленные · ${bought.length}`], ["sold", `Проданные · ${sold.length}`]].map((
+      [k, l],
+    ) =>
+      `<button type="button" role="tab" data-tab="${k}" aria-selected="${tab === k}"${
+        tab === k ? ' class="on"' : ""
+      }>${l}</button>`
+    ).join("")
+  }</div>${
+    list.length
+      ? `<div class="card p2-list" id="ord-list">${
+        list.map((/** @type {any} */ o) =>
+          `<a class="p2-or" href="#/order?id=${o.id}" data-id="${o.id}"><span class="p2-mid"><span class="p2-n"><b class="num nw">${o.id}</b>${
+            statusWord(o)
+          }</span><span class="p2-ms">${model(s, o.models[0])}<span class="p2-more nw">${
+            esc(who(o))
+          }</span></span></span><span class="p2-r"><b class="num nw">${
+            usd(o.package_usd)
+          }</b><small class="num nw">${money(o.charged_usd)} списано</small></span></a>`
+        ).join("")
+      }</div>`
+      : `<div class="stub"><p>${
+        tab === "bought" ? "Покупок пока нет." : "Продаж пока нет."
+      }</p><a class="btn" href="#/p2p">К объявлениям</a></div>`
+  }`;
+  view.onclick = (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest("button[data-tab]");
+    if (!b) return;
+    tab = /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.tab);
+    orders(view, s);
+  };
+}

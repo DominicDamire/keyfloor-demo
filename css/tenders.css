@@ -1,0 +1,274 @@
+/* Тендеры (slice 04). Reuses p2p.css blocks; statuses are plain .st text. */
+.tn-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.tn-head p {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink2);
+}
+/* .btn is styled for <button>; these are links */
+.tn-head .btn,
+.tn-empty .btn,
+a#tn-bid,
+a#tb-addkey {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+a#tb-addkey {
+  width: 100%;
+}
+.tn-seg {
+  grid-template-columns: repeat(3,1fr);
+}
+.tn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tn-card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.tn-co {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tn-card,
+.tn-top,
+.tn-frz,
+.tn-my,
+.tn-ord {
+  padding: 14px;
+}
+.tn-co-n {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.tn-co b {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tn-co .sp {
+  flex: 1;
+}
+.tn-co-m {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--ink3);
+}
+.tn-left {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink2);
+}
+.tn-mt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+.tn-mt small {
+  font-size: 12px;
+  color: var(--ink3);
+}
+.tn-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--ink3);
+}
+.tn-foot b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.tn-sub {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--ink3);
+}
+.tn-note {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.tn-empty {
+  padding: 32px 0;
+  text-align: center;
+  color: var(--ink3);
+  font-size: 14px;
+}
+.tn-empty p {
+  margin: 0 0 12px;
+}
+.tn-bids {
+  padding: 0 14px;
+}
+.tn-bid {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+}
+.tn-bids > * + * {
+  border-top: 1px solid var(--ln);
+}
+.tn-bid-n {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.tn-bid-n b {
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tn-bid-n small,
+.tn-bid-r small {
+  font-size: 11.5px;
+  color: var(--ink3);
+}
+.tn-bid-r {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+.tn-bid-r b {
+  font-size: 15px;
+  font-weight: 650;
+}
+.tn-pick {
+  display: block;
+  cursor: pointer;
+}
+.tn-pick input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--ac);
+}
+.tn-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.tn-2 > span {
+  min-width: 0;
+}
+.tn-sel {
+  height: 52px;
+}
+.tn-frz {
+  margin-top: 16px;
+}
+.tn-frz > small {
+  font-size: 12px;
+  color: var(--ink3);
+}
+.tn-frz > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+.tn-frz > div span {
+  font-size: 12.5px;
+  color: var(--ink3);
+}
+.tn-keys {
+  padding: 0 14px;
+}
+.tn-key {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.tn-keys > * + * {
+  border-top: 1px solid var(--ln);
+}
+.tn-key input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ac);
+}
+.tn-key span {
+  display: flex;
+  flex-direction: column;
+}
+.tn-key b {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.tn-key small {
+  font-size: 11.5px;
+  color: var(--ink3);
+}
+.tn-key.off {
+  opacity: .5;
+  cursor: default;
+}
+.tn-my .p2-kv {
+  margin-top: 8px;
+}
+.tn-wd {
+  width: 100%;
+  margin-top: 10px;
+}
+.tn-orders {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tn-ord {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.tn-ord .tn-co + .tn-co {
+  margin-top: 8px;
+}
+.tn-mb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  color: inherit;
+  text-decoration: none;
+}
+.tn-mb > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.tn-mb small {
+  font-size: 11.5px;
+  color: var(--ink3);
+}

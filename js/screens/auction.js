@@ -1,0 +1,367 @@
+// @ts-check
+// Аукцион root (open lots + finished), lot detail (bid history, bid form, cancel, win) and
+// «Выставить лот». Board: Auction.dc.html. Times are sim time; nothing ticks on wall time.
+import { bal } from "../ledger.js";
+import { esc, money, shortDateTime } from "../fmt.js";
+import { ctaLabel, D, quote } from "../rules/core.js";
+import { usd } from "../rules/orders.js";
+import {
+  bid,
+  bidError,
+  cancelLot,
+  code,
+  createLot,
+  HOURS,
+  leader,
+  lotError,
+  minBid,
+  shortfall,
+  timeLeft,
+} from "../rules/auction.js";
+
+const MSK = 3 * 3600e3;
+const LOGOS = [["gpt", "openai"], ["claude", "claude"], ["gemini", "gemini"], ["llama", "meta"]];
+const lg = (/** @type {string} */ id) =>
+  `<i class="lg lg-${LOGOS.find(([p]) => id.startsWith(p))?.[1] ?? "openrouter"}"></i>`;
+/** @param {any} s @param {string} id */
+const label = (s, id) => s.models.find((/** @type {any} */ m) => m.id === id)?.label ?? id;
+/** @param {any} s @param {number} id */
+const userOf = (s, id) => s.users.find((/** @type {any} */ u) => u.user_id === id);
+/** @param {any} s @param {number} id */
+const nameOf = (s, id) => {
+  const u = userOf(s, id);
+  return u.shop_name || u.username;
+};
+/** Russian plural. @param {number} n @param {[string, string, string]} w */
+const pl = (n, [one, few, many]) => {
+  const a = n % 10, b = n % 100;
+  return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
+};
+const bidsTxt = (/** @type {number} */ n) =>
+  n ? `${n} ${pl(n, ["ставка", "ставки", "ставок"])}` : "нет ставок";
+const HLABEL = (/** @type {number} */ h) => h === 72 ? "3 дня" : `${h} ч`;
+/** Buyers see bidders masked: nik***3; the viewer sees «Вы». @param {any} s @param {number} id */
+const who = (s, id) => {
+  if (id === s.persona) return "Вы";
+  const n = userOf(s, id).username;
+  return n.length > 4 ? `${n.slice(0, 3)}***${n.at(-1)}` : `${n[0]}***${n.at(-1)}`;
+};
+const hms = (/** @type {string} */ iso) =>
+  new Date(Date.parse(iso) + MSK).toISOString().slice(11, 19);
+/** 00:05:40 under an hour, then «5 ч 45 мин», then «1 д 20 ч». @param {number} ms */
+function left(ms) {
+  if (ms <= 0) return "00:00:00";
+  const sec = Math.floor(ms / 1e3), h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
+  if (h < 1) return `00:${String(m).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+  if (h < 24) return `${h} ч ${m} мин`;
+  return `${Math.floor(h / 24)} д ${h % 24} ч`;
+}
+/** Plain coloured status text, weight 500. @param {any} s @param {any} l */
+function status(s, l) {
+  if (l.status === "won") return '<span class="st">Завершён</span>';
+  if (l.status === "no_bids") return '<span class="st">Без ставок</span>';
+  if (l.status === "cancelled") return '<span class="st">Снят</span>';
+  if (l.extended) return '<span class="st au-wn">Продлён</span>';
+  return timeLeft(s, l) < 3600e3
+    ? '<span class="st au-wn">Скоро конец</span>'
+    : '<span class="st st-up">Идёт</span>';
+}
+/** The leading bid, or the winning one once the lot is over. @param {any} l */
+const topBid = (l) =>
+  leader(l) ?? l.bids.find((/** @type {any} */ b) => b.status === "won") ?? null;
+const BID_ST = { leading: "лидер", outbid: "перебита", won: "победила" };
+const params = () => new URLSearchParams(location.hash.split("?")[1] ?? "");
+/** The seller id the viewer posts as: own shop for the person group. @param {any} s */
+const sellerId = (s) => {
+  const id = s.persona === 1 ? 2 : s.persona;
+  return userOf(s, id)?.is_seller ? id : null;
+};
+
+/** @param {any} s @param {any} l */
+function row(s, l) {
+  const top = topBid(l), open = l.status === "open";
+  return `<a class="au-lot" href="#/lot?id=${esc(l.id)}" data-lot="${esc(l.id)}">
+    <div class="au-l1"><span class="au-m nw">${lg(l.model)}${esc(label(s, l.model))}</span>
+      <b class="disp num">${top ? top.pct : l.start_pct}%</b></div>
+    <div class="au-l2"><small>${esc(nameOf(s, l.user_id))} · ${code(l)}</small>
+      <small>${top ? BID_ST[/** @type {"leading"} */ (top.status)] : "старт"}</small></div>
+    <div class="au-l2"><small>Объём <b class="num">${usd(l.volume_usd)}</b> · ${
+    bidsTxt(l.bids.length)
+  }</small>${open ? `<b class="num au-left">${left(timeLeft(s, l))}</b>` : status(s, l)}</div>
+  </a>`;
+}
+
+/** Аукцион root. @param {HTMLElement} view @param {any} s */
+export function auction(view, s) {
+  const open = s.lots.filter((/** @type {any} */ l) => l.status === "open")
+    .sort((/** @type {any} */ a, /** @type {any} */ b) => timeLeft(s, a) - timeLeft(s, b));
+  const done = s.lots.filter((/** @type {any} */ l) => l.status !== "open").reverse();
+  const soon = open.filter((/** @type {any} */ l) => timeLeft(s, l) < 3600e3).length;
+  const cta = `<a class="btn" id="au-new" href="#/lot-new">${ctaLabel(s, "Выставить лот")}</a>`;
+  view.innerHTML = `<div class="au">
+    ${
+    open.length
+      ? `<div class="h2"><h3>Идут</h3>${cta}</div>
+    <p class="h2-sub" id="au-sum">${open.length} ${
+        pl(open.length, ["лот", "лота", "лотов"])
+      } · ставка в % от прайса${
+        soon ? ` · ${soon} ${pl(soon, ["кончится", "кончатся", "кончатся"])} в течение часа` : ""
+      }</p>
+    <div class="card au-list" id="au-lots">${
+        open.map((/** @type {any} */ l) => row(s, l)).join("")
+      }</div>`
+      : `<div class="au-empty" id="au-empty"><b>Лотов пока нет</b>${cta}</div>`
+  }
+    ${
+    done.length
+      ? `<div class="h2 au-h"><h3>Завершённые</h3></div>
+    <div class="card au-list" id="au-done">${
+        done.map((/** @type {any} */ l) => row(s, l)).join("")
+      }</div>`
+      : ""
+  }
+  </div>`;
+}
+
+/** Lot detail: header, timer, bid history, bid form or seller actions. @param {HTMLElement} view
+ * @param {any} s @param {any} ctx */
+export function lot(view, s, ctx) {
+  const l = s.lots.find((/** @type {any} */ x) => x.id === params().get("id"));
+  if (!l) {
+    view.innerHTML = '<div class="stub"><b>Лот не найден</b></div>';
+    return;
+  }
+  const top = topBid(l), open = l.status === "open" && timeLeft(s, l) > 0;
+  const me = typeof s.persona === "number" ? s.persona : null;
+  const mine = me !== null && (me === l.user_id || (me <= 2 && l.user_id <= 2));
+  const lead = open && top?.user_id === me;
+  const canBid = open && me !== null && !mine && !lead && !ctx.banned;
+  const min = minBid(s, l);
+  const hist = l.bids.map((/** @type {any} */ b) =>
+    `<div class="au-bid" data-st="${b.status}"><b class="num">${b.pct}%</b>
+      <span>${esc(who(s, b.user_id))}${
+      b.created_at ? ` · ${hms(b.created_at)}` : ""
+    }</span><span class="st${b.status === "outbid" ? "" : " st-up"}">${
+      BID_ST[/** @type {"leading"} */ (b.status)]
+    }</span><span class="num">${money(quote(l.volume_usd, b.pct))}</span></div>`
+  ).join("");
+  const win = l.bids.find((/** @type {any} */ b) => b.status === "won");
+  const order = l.order_id && win
+    ? `<section class="card au-won" id="au-won"><small class="mic">${
+      win.user_id === me ? "Вы выиграли лот" : "Победила ставка"
+    } · ${win.pct}%</small><div class="au-l2"><b>Заказ ${esc(l.order_id)}</b>${
+      win.user_id === me || mine
+        ? `<a class="lk" href="#/order?id=${esc(l.order_id)}">Открыть заказ</a>`
+        : ""
+    }</div><small>Заказ открылся сам, замороженные деньги ушли в сделку.</small></section>`
+    : "";
+  view.innerHTML = `<div class="au">
+    <section class="card au-head">
+      <span class="au-m nw au-big">${lg(l.model)}${esc(label(s, l.model))}</span>
+      <small>Объём <b class="num">${usd(l.volume_usd)}</b> · пакет ${l.term_days} ${
+    pl(l.term_days, ["день", "дня", "дней"])
+  }</small>
+      <div class="au-l2"><small>${esc(nameOf(s, l.user_id))} · ${code(l)}${
+    l.hours ? ` · торги ${HLABEL(l.hours)}` : ""
+  }</small>${status(s, l)}</div>
+      <div class="au-timer">
+        <div><small class="mic">${open ? "До конца" : "Конец"} · ${
+    timeLeft(s, l) < 86400e3 && timeLeft(s, l) > -86400e3
+      ? hms(l.ends_at)
+      : shortDateTime(l.ends_at)
+  }</small><b class="disp num" id="au-left">${open ? left(timeLeft(s, l)) : "—"}</b></div>
+        <div><small class="mic">${
+    top ? `${top.status === "won" ? "Победила" : "Лидер"} · ${esc(who(s, top.user_id))}` : "Старт"
+  }</small>
+          <b class="disp num" id="au-lead">${top ? top.pct : l.start_pct}%</b></div>
+      </div>
+    </section>
+    ${order}
+    <section class="card au-hist"><div class="p2-h"><h3>История ставок</h3><small>${
+    l.bids.length ? `${l.bids.length} · новые сверху` : "нет ставок"
+  }</small></div>
+      <div id="au-bids">${hist}</div></section>
+    ${
+    canBid
+      ? `<section class="au-form">
+      <label class="co-l p2-lab" for="au-p">Ваша ставка</label>
+      <p class="p2-hint">от ${min}% · шаг ${s.settings.auction_bid_step_pp} п.п.</p>
+      <div class="p2-in"><input id="au-p" class="num" inputmode="numeric" autocomplete="off" value="${min}"><span>%</span></div>
+      <div class="p2-chips p2-pre">${
+        [1, 2, 5].map((k) =>
+          `<button class="chip" type="button" data-k="${k}">+${k} ${
+            pl(k, ["шаг", "шага", "шагов"])
+          }</button>`
+        ).join("")
+      }</div>
+      <dl class="p2-kv">
+        <div><dt>Заморозим · ${
+        usd(l.volume_usd)
+      } × <span id="au-pp"></span></dt><dd id="au-frz" class="num"></dd></div>
+        <div><dt>Доступно</dt><dd id="au-bal" class="num"></dd></div>
+        <div id="au-short-r" hidden><dt>Не хватает</dt><dd id="au-short" class="num dn"></dd></div>
+      </dl>
+    </section>`
+      : ""
+  }
+    <div id="au-err" class="p2-err" role="alert" hidden></div>
+    ${canBid || lead || (mine && open) ? '<div class="p2-pad"></div>' : ""}
+  </div>
+  ${
+    canBid
+      ? '<div class="p2-cta"><button class="btn l" id="au-go" type="button"></button></div>'
+      : lead
+      ? `<div class="p2-cta"><button class="btn l" id="au-lead-btn" type="button" disabled>Вы лидер · ${top.pct}%<small>заморожено ${
+        money(l.frozen_usd)
+      }</small></button></div>`
+      : mine && open
+      ? '<div class="p2-cta"><button class="btn l au-ghost" id="au-cancel" type="button">Снять лот</button></div>'
+      : ""
+  }`;
+  const err = /** @type {HTMLElement} */ (view.querySelector("#au-err"));
+  const fail = (/** @type {any} */ e) => {
+    err.textContent = e.message;
+    err.hidden = false;
+  };
+  view.querySelector("#au-cancel")?.addEventListener("click", () => {
+    try {
+      ctx.commit((/** @type {any} */ st) => cancelLot(st, /** @type {number} */ (me), l.id));
+    } catch (e) {
+      fail(e);
+    }
+  });
+  if (!canBid) return;
+  const inp = /** @type {HTMLInputElement} */ (view.querySelector("#au-p"));
+  const go = /** @type {HTMLButtonElement} */ (view.querySelector("#au-go"));
+  const set = (/** @type {string} */ id, /** @type {string} */ t) =>
+    /** @type {HTMLElement} */ (view.querySelector(id)).textContent = t;
+  const pctOf = () => Number(inp.value.trim().replace(",", "."));
+  const upd = () => {
+    const p = pctOf(), valid = Number.isInteger(p) && p > 0;
+    const amt = valid ? quote(l.volume_usd, p) : 0,
+      gap = valid ? shortfall(s, /** @type {number} */ (me), l, p) : 0;
+    const a = bal(s, `user:${me}:available`);
+    set("#au-pp", valid ? `${p}%` : "—");
+    set("#au-frz", valid ? money(amt) : "—");
+    set("#au-bal", valid && !gap ? `${money(a)} → ${money(a - amt)}` : money(a));
+    set("#au-short", money(gap));
+    /** @type {HTMLElement} */ (view.querySelector("#au-short-r")).hidden = !gap;
+    go.innerHTML = !s.settings.market_open
+      ? "Рынок закрыт"
+      : gap
+      ? `Пополнить ${money(gap)} и поставить`
+      : `Поставить ${valid ? p : "—"}%<small>заморозим ${money(amt)}</small>`;
+    err.hidden = true;
+  };
+  inp.addEventListener("input", upd);
+  view.querySelector(".p2-pre")?.addEventListener("click", (e) => {
+    const k = /** @type {HTMLElement} */ (e.target).closest("[data-k]")?.getAttribute("data-k");
+    if (!k) return;
+    inp.value = String(min + (Number(k) - 1) * s.settings.auction_bid_step_pp);
+    upd();
+  });
+  go.addEventListener("click", () => {
+    const p = pctOf(), e = bidError(s, /** @type {number} */ (me), l, p);
+    if (e) return fail(new Error(e));
+    try {
+      ctx.commit((/** @type {any} */ st) =>
+        bid(st, /** @type {number} */ (me), l.id, p, { topup: true })
+      );
+    } catch (x) {
+      fail(x);
+    }
+  });
+  upd();
+}
+
+/** «Выставить лот» (seller persona). @param {HTMLElement} view @param {any} s @param {any} ctx */
+export function create(view, s, ctx) {
+  const S = sellerId(s);
+  if (S === null) {
+    view.innerHTML =
+      '<div class="stub"><b>Выставить лот</b><p>Лоты выставляют продавцы: войдите как магазин.</p></div>';
+    return;
+  }
+  const keys = s.seller_keys.filter((/** @type {any} */ k) =>
+    k.user_id === S && k.status === "active" && k.checked_at
+  );
+  view.innerHTML = `<div class="au au-form">
+    <label class="co-l p2-lab" for="ln-model">Модель</label>
+    <select id="ln-model" class="inp">${
+    s.models.map((/** @type {any} */ m) =>
+      `<option value="${esc(m.id)}">${esc(m.label)} · ${esc(m.provider)}</option>`
+    ).join("")
+  }</select>
+    <label class="co-l p2-lab" for="ln-key">Ключ</label>
+    <select id="ln-key" class="inp"></select>
+    <p class="p2-hint" id="ln-nokey" hidden>Нет активного ключа этого провайдера · <a class="lk" href="#/seller">Добавить ключ</a></p>
+    <label class="co-l p2-lab" for="ln-v">Объём пакета по прайсу</label>
+    <div class="p2-in"><span>$</span><input id="ln-v" class="num" inputmode="decimal" autocomplete="off" value=""></div>
+    <div class="au-2">
+      <div><label class="co-l p2-lab" for="ln-p">Стартовый %</label>
+      <div class="p2-in"><input id="ln-p" class="num" inputmode="numeric" autocomplete="off" value=""><span>%</span></div></div>
+      <div><label class="co-l p2-lab" for="ln-days">Срок пакета</label>
+      <div class="p2-in"><input id="ln-days" class="num" inputmode="numeric" autocomplete="off" value="${s.settings.package_days}"><small>дней</small></div></div>
+    </div>
+    <label class="co-l p2-lab">Длительность торгов</label>
+    <div class="p2-seg au-seg" id="ln-h">${
+    HOURS.map((h) =>
+      `<button type="button" data-h="${h}"${h === 24 ? ' class="on"' : ""}>${HLABEL(h)}</button>`
+    ).join("")
+  }</div>
+    <dl class="p2-kv">
+      <div><dt>Залог · ${s.settings.deposit_pct}% от объёма × старт</dt><dd id="ln-dep" class="num">—</dd></div>
+      <div><dt>Доступно</dt><dd id="ln-bal" class="num"></dd></div>
+    </dl>
+    <div id="ln-err" class="p2-err" role="alert" hidden></div>
+    <div class="p2-pad"></div>
+  </div>
+  <div class="p2-cta"><button class="btn l" id="ln-go" type="button">${
+    ctaLabel(s, "Выставить лот")
+  }</button></div>`;
+  const q = (/** @type {string} */ id) => /** @type {any} */ (view.querySelector(id));
+  let hours = 24;
+  const form = () => ({
+    model: q("#ln-model").value,
+    volume_usd: Math.round(Number(q("#ln-v").value.trim().replace(",", ".")) * 1e6),
+    start_pct: Number(q("#ln-p").value.trim()),
+    term_days: Number(q("#ln-days").value.trim()),
+    hours,
+    seller_key_id: Number(q("#ln-key").value),
+  });
+  const upd = () => {
+    const prov = s.models.find((/** @type {any} */ m) => m.id === q("#ln-model").value).provider;
+    const ks = keys.filter((/** @type {any} */ k) => k.provider === prov);
+    const was = q("#ln-key").value;
+    q("#ln-key").innerHTML = ks.map((/** @type {any} */ k) =>
+      `<option value="${k.id}"${String(k.id) === was ? " selected" : ""}>${
+        esc(k.label ?? k.provider)
+      } ••••${esc(k.key_last4)}</option>`
+    ).join("");
+    q("#ln-nokey").hidden = ks.length > 0;
+    const f = form(), ok = f.volume_usd > 0 && f.start_pct > 0;
+    const d = ok ? D(s.settings, f.volume_usd, f.start_pct) : 0, a = bal(s, `user:${S}:available`);
+    q("#ln-dep").textContent = ok ? money(d) : "—";
+    q("#ln-bal").textContent = ok ? `${money(a)} → ${money(a - d)}` : money(a);
+    q("#ln-err").hidden = true;
+  };
+  view.oninput = upd;
+  q("#ln-h").addEventListener("click", (/** @type {any} */ e) => {
+    const b = e.target.closest("[data-h]");
+    if (!b) return;
+    hours = Number(b.dataset.h);
+    for (const x of q("#ln-h").children) x.classList.toggle("on", x === b);
+  });
+  q("#ln-go").addEventListener("click", () => {
+    const f = form(), e = lotError(s, S, f);
+    const err = q("#ln-err");
+    if (e) {
+      err.textContent = e;
+      err.hidden = false;
+      return;
+    }
+    const l = ctx.commit((/** @type {any} */ st) => createLot(st, S, f));
+    location.hash = `#/lot?id=${l.id}`;
+  });
+  upd();
+}

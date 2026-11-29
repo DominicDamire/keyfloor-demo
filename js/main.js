@@ -1,0 +1,178 @@
+// @ts-check
+// App shell: hash router (every route pre-registered as [module, export], lazy import()),
+// header, 4-tab bar on roots, «Назад» on pushed screens, banners, sim bar, window.__kf.
+import * as store from "./store.js";
+import { sum } from "./ledger.js";
+import { bindSimBar, renderSimBar } from "./sim.js";
+import { esc } from "./fmt.js";
+import * as tg from "./tg.js";
+
+/** hash → [screens/<module>.js, export, title, root?] @type {Record<string, [string, string, string, boolean?]>} */
+export const ROUTES = {
+  "#/p2p": ["p2p", "p2p", "П2П", true],
+  "#/tenders": ["tenders", "tenders", "Тендеры", true],
+  "#/auction": ["auction", "auction", "Аукцион", true],
+  "#/profile": ["profile", "profile", "Профиль", true],
+  "#/wallet": ["wallet", "wallet", "Кошелёк"],
+  "#/orders": ["p2p", "orders", "Мои заказы"],
+  "#/buy": ["p2p", "buy", "Покупка"],
+  "#/order": ["p2p", "order", "Заказ"],
+  "#/buyads": ["buyads", "buyads", "Объявления на покупку"],
+  "#/sell": ["buyads", "sellTo", "Продать"],
+  "#/buyad-new": ["buyads", "post", "Объявление на покупку"],
+  "#/my-ads": ["seller", "myAds", "Мои объявления"],
+  "#/seller": ["seller", "cabinet", "Кабинет продавца"],
+  "#/my-tenders": ["tenders", "mine", "Мои тендеры и ставки"],
+  "#/tender": ["tenders", "detail", "Тендер"],
+  "#/tender/new": ["tenders", "create", "Новый тендер"],
+  "#/tender/bid": ["tenders", "bid", "Ставка"],
+  "#/company": ["profile", "company", "Компания"],
+  "#/badges": ["profile", "badges", "Бейджи"],
+  "#/check": ["seller", "checkKey", "Проверить ключ"],
+  "#/notifications": ["profile", "notifications", "Уведомления"],
+  "#/settings": ["profile", "settings", "Настройки"],
+  "#/support": ["profile", "support", "Поддержка"],
+  "#/chat": ["chat", "chat", "Чат"],
+  "#/admin": ["admin-settings", "adminSettings", "Настройки площадки"],
+  "#/admin/ops": ["admin-ops", "adminOps", "Операции"],
+  "#/lot": ["auction", "lot", "Лот"],
+  "#/lot-new": ["auction", "create", "Выставить лот"],
+};
+const DEFAULT = "#/p2p";
+/** One line under «Скоро» so a stub still says what will live there. @type {Record<string, string>} */
+const STUB_HINT = { "#/p2p": "Купить и продать доступ к моделям по ключу." };
+
+const TABS = [
+  ["#/p2p", "П2П", '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>'],
+  [
+    "#/tenders",
+    "Тендеры",
+    '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6M9 18h3"/>',
+  ],
+  [
+    "#/auction",
+    "Аукцион",
+    '<path d="m13.5 3.5 7 7M10 7l7 7M11.8 5.2l-5 5 7 7 5-5M8.3 12.2 3 17.5 6.5 21l5.3-5.3"/>',
+  ],
+  [
+    "#/profile",
+    "Профиль",
+    '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5"/>',
+  ],
+];
+const svg = (/** @type {string} */ d, w = 22) =>
+  `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+
+/** @type {Record<string, Promise<any>>} */
+const mods = {};
+const load = (/** @type {string} */ m) => mods[m] ??= import(`./screens/${m}.js`).catch(() => null);
+
+const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+
+/** Initials for the header: the person group shows КО as buyer, KT as shop. @param {any} s */
+function initials(s) {
+  if (s.persona === "admin_ops") return "AD";
+  return s.users.find((/** @type {any} */ u) => u.user_id === s.persona)?.avatar ?? "—";
+}
+
+/** Route key of a hash; "?…" carries screen params (#/order?id=KP-24117). @param {string} h */
+const routeOf = (h) => ROUTES[h.split("?")[0]] ? h.split("?")[0] : DEFAULT;
+
+function back() {
+  if (history.length > 1) history.back();
+  else location.hash = "#/profile";
+}
+
+let token = 0;
+/** @type {any} */
+const kf = {
+  ready: false,
+  route: "",
+  state: () => store.get(),
+  sum: () => sum(store.get()),
+  reset: () => store.reset(),
+  commit: (/** @type {(s:any)=>any} */ fn) => store.commit(fn),
+  notify: store.notify,
+};
+/** @type {any} */ (globalThis).__kf = kf;
+
+async function render() {
+  const s = store.get();
+  const hash = routeOf(location.hash);
+  const [mod, exp, title, root] = ROUTES[hash];
+  const my = ++token;
+  renderSimBar($("sim"), s);
+
+  const u = s.users.find((/** @type {any} */ x) => x.user_id === s.persona);
+  const ban = $("banner");
+  const lines = [];
+  if (u?.banned) {
+    lines.push(u.ban_reason ? `Аккаунт заблокирован: ${u.ban_reason}` : "Аккаунт заблокирован");
+  }
+  if (!s.settings.market_open) lines.push("Рынок закрыт: новые сделки временно не создаются");
+  ban.textContent = lines.join(" · ");
+  ban.hidden = !lines.length;
+
+  $("ah").innerHTML = root
+    ? `<img src="./assets/brand/keyfloor-3.svg" alt="KeyFloor" height="22"><span class="ah-t">${
+      esc(title)
+    }</span><span class="sp"></span><span class="me">${esc(initials(s))}</span>`
+    : `<a class="back" href="#" data-back>${
+      svg('<path d="m15 6-6 6 6 6"/>', 20)
+    }Назад</a><span class="ttl">${esc(title)}</span><span class="sp"></span><span class="me">${
+      esc(initials(s))
+    }</span>`;
+  const tb = $("tb");
+  tb.hidden = !root;
+  tb.innerHTML = TABS.map(([h, l, d]) =>
+    `<a href="${h}"${h === hash ? ' class="on" aria-current="page"' : ""}><span>${
+      svg(d)
+    }</span>${l}</a>`
+  ).join("");
+  document.body.classList.toggle("pushed", !root);
+  tg.backButton(!root, back);
+
+  const view = $("view");
+  const m = await load(mod);
+  if (my !== token) return;
+  const fn = m?.[exp];
+  if (typeof fn === "function") {
+    fn(view, s, { commit: store.commit, back, banned: !!u?.banned });
+  } else {
+    view.innerHTML = `<div class="stub"><b>${esc(title)}</b><p>Скоро.</p>${
+      STUB_HINT[hash] ? `<p>${esc(STUB_HINT[hash])}</p>` : ""
+    }</div>`;
+  }
+  kf.route = hash;
+}
+
+function main() {
+  const reseeded = store.init(localStorage);
+  if (reseeded) {
+    const n = $("notice");
+    n.textContent = store.RESEED_NOTICE;
+    n.hidden = false;
+  }
+  bindSimBar($("sim"));
+  $("ah").addEventListener("click", (e) => {
+    if (/** @type {HTMLElement} */ (e.target).closest("[data-back]")) {
+      e.preventDefault();
+      back();
+    }
+  });
+  if (routeOf(location.hash) !== location.hash.split("?")[0]) {
+    history.replaceState(null, "", DEFAULT);
+  }
+  store.subscribe(() => render());
+  addEventListener("hashchange", () => {
+    if (routeOf(location.hash) !== location.hash.split("?")[0]) {
+      history.replaceState(null, "", DEFAULT);
+    }
+    scrollTo(0, 0);
+    render();
+  });
+  tg.ready();
+  render().then(() => (kf.ready = true));
+}
+
+main();
