@@ -101,6 +101,8 @@ async function render() {
   const hash = routeOf(location.hash);
   const [mod, exp, title, root] = ROUTES[hash];
   const my = ++token;
+  if (kf.route !== hash) $("view").replaceChildren(); // drop the old screen while the module loads
+  document.documentElement.toggleAttribute("data-admin", hash.startsWith("#/admin"));
   renderSimBar($("sim"), s);
 
   const u = s.users.find((/** @type {any} */ x) => x.user_id === s.persona);

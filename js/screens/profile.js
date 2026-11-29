@@ -1,7 +1,6 @@
 // @ts-check
 // Профиль root, «Компания» (AC 55) and the «Уведомления» feed (stands in for the bot).
-import { bal } from "../ledger.js";
-import { esc, money, shortDateTime } from "../fmt.js";
+import { esc, shortDateTime } from "../fmt.js";
 import { PERSON } from "../sim.js";
 
 const chev =
@@ -79,30 +78,10 @@ const unread = (s) => {
     .length;
 };
 
-/** Debug balance line until slice 07 builds Кошелёк. @param {any} s @param {number} id */
-function debugRow(s, id) {
-  const u = userOf(s, id);
-  const parts = [
-    ["Доступно", "available"],
-    ["В холде", "pending"],
-    ["Депозит", "deposit"],
-    ["На выводе", "withdrawing"],
-    ["Заморожено", "frozen"],
-  ].map(([l, a]) => [l, bal(s, `user:${id}:${a}`)])
-    .filter(([l, v]) => v !== 0 || l === "Доступно")
-    .map(([l, v]) =>
-      `<span class="nw">${l} <b class="num">${money(/** @type {number} */ (v))}</b></span>`
-    );
-  return `<div class="dbg-r"><span class="nw">${esc(u.username)}</span><span>${
-    parts.join("")
-  }</span></div>`;
-}
-
 /** @param {HTMLElement} view @param {any} s */
 export function profile(view, s) {
   const admin = s.persona === "admin_ops";
   const u = admin ? null : userOf(s, s.persona);
-  const person = PERSON.ids.includes(s.persona);
   const name = admin ? "admin_ops" : s.persona === 1 ? PERSON.name : u.shop_name || u.username;
   const sub = admin
     ? "Администратор площадки"
@@ -117,12 +96,6 @@ export function profile(view, s) {
   const bg = admin || s.persona === 1 ? "var(--act)" : u.avatar_bg;
   const fg = admin || s.persona === 1 ? "var(--ac)" : "var(--ink)";
   const company = u?.is_company && u.company_name ? u.company_name : "";
-  const debug = admin
-    ? `<div class="dbg-r"><span>platform:fee</span><span>Комиссия <b class="num nw">${
-      money(bal(s, "platform:fee"))
-    }</b></span></div>`
-    : (person ? PERSON.ids : [s.persona]).map((id) => debugRow(s, /** @type {number} */ (id)))
-      .join("");
   const n = unread(s);
 
   view.innerHTML = `
@@ -135,9 +108,6 @@ export function profile(view, s) {
         <div class="nw pf-sub">${esc(sub)}</div>
         <div id="pf-company" class="nw pf-sub"${company ? "" : " hidden"}>${esc(company)}</div>
       </div>
-    </div>
-    <div id="pf-debug" class="card dbg">
-      <div class="mic">Баланс · отладка до слайса 07</div>${debug}
     </div>
     <nav id="pf-menu" class="card pf-menu">${
     (admin ? [ADMIN_ROW, ...MENU] : MENU).map(([h, l, d]) =>
