@@ -37,6 +37,33 @@ const W_ST = /** @type {Record<string, [string, string]>} */ ({
   rejected: ["отклонено", "st-mu"],
 });
 
+/** History filter: key, label, ledger kinds. @type {[string, string, string[]][]} */
+const GROUPS = [
+  ["all", "Все", []],
+  ["dep", "Депозиты", ["topup"]],
+  ["buy", "Покупки", ["purchase", "charge"]],
+  ["ret", "Возвраты", ["refund", "compensation"]],
+  ["wd", "Выводы", ["withdraw_request", "withdraw_paid", "withdraw_rejected"]],
+];
+let tab = "all";
+/** Russian plural. @param {number} n @param {[string, string, string]} w */
+const pl = (n, [one, few, many]) => {
+  const a = n % 10, b = n % 100;
+  return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
+};
+const svg = (/** @type {string} */ d) =>
+  `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+/** @type {Record<string, string>} */
+const IC = {
+  in: svg('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
+  out: svg('<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>'),
+  dep: svg('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
+  buy: svg('<path d="M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2"/>'),
+  ret: svg('<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>'),
+  wd: svg('<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>'),
+  x: svg('<path d="M4 12h16M12 4v16"/>'),
+};
+
 /** @param {HTMLElement} view @param {any} s @param {any} ctx */
 export function wallet(view, s, ctx) {
   if (s.persona === "admin_ops") {
@@ -50,64 +77,131 @@ export function wallet(view, s, ctx) {
   if (m === "statement") return statementView(view, s, uid);
 
   const b = balances(s, uid);
-  const cell = (/** @type {string} */ id, /** @type {string} */ l, /** @type {number} */ v) =>
-    `<div><dt>${l}</dt><dd id="${id}" class="num nw">${money(v)}</dd></div>`;
-  const seller = b.pending !== 0 || b.deposit !== 0;
   const ws = s.withdrawals.filter((/** @type {any} */ w) => w.user_id === uid).slice().reverse();
   const hist = history(s, uid);
   const dis = ctx.banned ? ' aria-disabled="true" tabindex="-1"' : "";
+  // «В сделках» caption: the buyer's orders whose escrow still holds money
+  const esc_ = s.orders.filter((/** @type {any} */ o) =>
+    o.buyer_id === uid && bal(s, "escrow:" + o.id) > 0
+  ).map((/** @type {any} */ o) => o.id);
+  const nWd = ws.filter((/** @type {any} */ w) => w.status === "pending").length;
+  const tile = (
+    /** @type {string} */ id,
+    /** @type {string} */ k,
+    /** @type {string} */ l,
+    /** @type {number} */ v,
+    /** @type {string} */ cap,
+  ) =>
+    `<div class="wl-tile"><div class="wl-tl"><i class="wl-sq wl-${k}"></i>${l}</div><div id="${id}" class="wl-tv disp num nw">${
+      money(v)
+    }</div><small>${cap}</small></div>`;
+  const seg = (/** @type {string} */ k, /** @type {number} */ v) =>
+    v > 0 ? `<i class="wl-${k}" style="flex-grow:${v}"></i>` : "";
+  const kv = (/** @type {string} */ id, /** @type {string} */ l, /** @type {number} */ v) =>
+    `<div><dt>${l}</dt><dd id="${id}" class="num nw">${money(v)}</dd></div>`;
+  const seller = b.pending !== 0 || b.deposit !== 0;
+  const groups = GROUPS.map((
+    [k, l, kinds],
+  ) => [
+    k,
+    l,
+    k === "all"
+      ? hist.length
+      : hist.filter((/** @type {any} */ r) => kinds.includes(r.kind)).length,
+  ]);
+  const shown = tab === "all"
+    ? hist
+    : hist.filter((/** @type {any} */ r) =>
+      (GROUPS.find((g) => g[0] === tab)?.[2] ?? []).includes(r.kind)
+    );
   view.innerHTML = `
+    <p class="wl-sub">Баланс хранится в USD. Пополнение и вывод — в USDT.</p>
     <div class="card wl-card">
-      <div class="wl-l">Доступно</div>
-      <div id="wl-avail" class="wl-big disp num nw">${money(b.available)}</div>
-      <dl class="wl-g">
-        ${cell("wl-deals", "В сделках", b.deals)}${cell("wl-frozen", "Заморожено", b.frozen)}${
-    cell("wl-wd", "Выводится", b.withdrawing)
-  }${seller ? cell("wl-pend", "В холде", b.pending) + cell("wl-dep", "Залог", b.deposit) : ""}${
-    cell("wl-total", "Всего", b.total)
+      <div class="wl-l">Всего на счёте</div>
+      <div id="wl-total" class="wl-big disp num nw">${money(b.total)}</div>
+      <div class="wl-acts">
+        <a id="wl-top" class="btn l wl-pri" href="#/wallet?m=topup"${dis}>${IC.in}Пополнить</a>
+        <a id="wl-out" class="btn l wl-sec" href="#/wallet?m=withdraw"${dis}>${IC.out}Вывести</a>
+      </div>
+      <div class="wl-bar" aria-hidden="true">${seg("av", b.available)}${seg("dl", b.deals)}${
+    seg("wd", b.withdrawing)
+  }</div>
+      <div class="wl-tiles">
+        ${tile("wl-avail", "av", "Доступно", b.available, "Для покупок и вывода")}
+        ${
+    tile(
+      "wl-deals",
+      "dl",
+      "В сделках",
+      b.deals,
+      esc_.length ? "Эскроу по " + esc(esc_.join(", ")) : "Открытых сделок нет",
+    )
   }
-      </dl>
-    </div>
-    <div class="wl-acts">
-      <a id="wl-top" class="btn l" href="#/wallet?m=topup"${dis}>Пополнить</a>
-      <a id="wl-out" class="btn l wl-sec" href="#/wallet?m=withdraw"${dis}>Вывести</a>
-      <a id="wl-st" class="btn l wl-sec" href="#/wallet?m=statement">Выписка</a>
+        ${
+    tile(
+      "wl-wd",
+      "wd",
+      "Выводится",
+      b.withdrawing,
+      nWd ? `${nWd} ${pl(nWd, ["заявка", "заявки", "заявок"])} · ручная проверка` : "Заявок нет",
+    )
+  }
+      </div>
+      <dl class="wl-g">${kv("wl-frozen", "Заморожено", b.frozen)}${
+    seller ? kv("wl-pend", "В холде", b.pending) + kv("wl-dep", "Залог", b.deposit) : ""
+  }</dl>
     </div>
     <p id="wl-flash" class="wl-flash" aria-live="polite"${flashFor === s ? "" : " hidden"}>${
     flashFor === s ? esc(flash) : ""
   }</p>
     ${
     ws.length
-      ? `<div class="h2 wl-h"><h3>Выводы</h3></div><div id="wl-ws" class="card wl-list">${
+      ? `<div class="wl-h"><h3>Выводы</h3></div><div id="wl-ws" class="card wl-list">${
         ws.map((/** @type {any} */ w) =>
-          `<div class="wl-r" data-id="${w.id}"><span><b>${w.asset} ${esc(w.network)} · <code>${
-            esc(w.address_masked)
-          }</code></b><small class="num nw">${shortDateTime(w.created_at)} · ${
+          `<div class="wl-r" data-id="${w.id}"><i class="wl-ic wl-i-wd">${IC.out}</i><span><b>${w.asset} ${
+            esc(w.network)
+          } · <code>${esc(w.address_masked)}</code></b><small class="num nw">${
+            shortDateTime(w.created_at)
+          } · ${
             w.auto ? "автовывод" : "ручной"
           }</small></span><span class="wl-a"><b class="num nw">${
-            money(w.amount_usd)
+            money(-w.amount_usd)
           }</b><small class="st ${W_ST[w.status][1]}">${W_ST[w.status][0]}</small></span></div>`
         ).join("")
       }</div>`
       : ""
   }
-    <div class="h2 wl-h"><h3>История</h3><span class="wl-n num">${hist.length} операций</span></div>
+    <div class="wl-h"><h3>История операций</h3><a id="wl-st" class="lk" href="#/wallet?m=statement">Выписка</a></div>
+    <div class="wl-tabs" role="tablist">${
+    groups.map(([k, l, n]) =>
+      `<button type="button" role="tab" data-t="${k}" aria-selected="${tab === k}"${
+        tab === k ? ' class="on"' : ""
+      }>${l} <span class="num">${n}</span></button>`
+    ).join("")
+  }</div>
     ${
-    hist.length
+    shown.length
       ? `<div id="wl-hist" class="card wl-list">${
-        hist.map((/** @type {any} */ r) => {
+        shown.map((/** @type {any} */ r) => {
           const sub = r.account.split(":")[2];
-          return `<div class="wl-r"><span><b>${KIND_LABEL[r.kind]}</b><small class="num nw">${
-            shortDateTime(r.created_at)
-          } · ${SUB_LABEL[sub]}${
+          const g = GROUPS.find((x) => x[0] !== "all" && x[2].includes(r.kind))?.[0] ?? "x";
+          return `<div class="wl-r"><i class="wl-ic wl-i-${g}">${IC[g] ?? IC.x}</i><span><b>${
+            KIND_LABEL[r.kind]
+          }</b><small class="num nw">${shortDateTime(r.created_at)} · ${SUB_LABEL[sub]}${
             r.order_id || r.ref ? " · " + esc(r.order_id ?? r.ref) : ""
           }</small></span><span class="wl-a"><b class="num nw${
             r.amount_usd > 0 ? " wl-plus" : ""
           }">${r.amount_usd > 0 ? "+" : ""}${money(r.amount_usd)}</b></span></div>`;
         }).join("")
-      }</div>`
+      }</div><p class="wl-foot">Показано операций: ${shown.length} из ${hist.length}.</p>`
       : '<div class="stub"><p>Операций пока нет.</p></div>'
   }`;
+  view.querySelector(".wl-tabs")?.addEventListener("click", (e) => {
+    const t = /** @type {HTMLElement} */ (e.target).closest("button");
+    if (!t) return;
+    tab = t.dataset.t ?? "all";
+    wallet(view, s, ctx);
+  });
 }
 
 /** @param {HTMLElement} view @param {string} sel */

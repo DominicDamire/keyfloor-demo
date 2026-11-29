@@ -1,44 +1,344 @@
 /* Кошелёк (07): flat card with a big tabular number. No gradient, no glow, no pills; radii ≤ 12. */
-.wl-card{padding:16px}
-.wl-l{font-size:12.5px;font-weight:500;color:var(--ink3)}
-.wl-big{margin-top:4px;font-size:34px;font-weight:650;letter-spacing:-.03em;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
-.wl-g{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--ln)}
-.wl-g div,.wl-kv div{min-width:0}
-.wl-g dt,.wl-kv dt{font-size:12px;color:var(--ink3)}
-.wl-g dd,.wl-kv dd{margin:2px 0 0;font-size:15px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
-#wl-total{font-weight:650}
-.wl-acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
-.wl-acts .btn{display:flex;align-items:center;justify-content:center;padding:0 8px}
-.wl-acts2{grid-template-columns:1fr 1fr}
-.wl-sec{background:var(--fill);color:var(--ink)}
-.wl-acts [aria-disabled=true]{opacity:.45;pointer-events:none}
-.wl-flash{margin:12px 0 0;padding:10px 12px;border-radius:var(--r-row);background:var(--upt);color:var(--up);font-size:13px;font-weight:500}
-.wl-h{margin:20px 0 8px}
-.wl-n{font-size:12px;color:var(--ink3)}
-.wl-list{overflow:hidden}
-.wl-r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px}
-.wl-r+.wl-r{border-top:1px solid var(--ln)}
-.wl-r>span{display:flex;flex-direction:column;min-width:0}
-.wl-r b{font-size:14px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wl-r small{margin-top:2px;font-size:12px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis}
-.wl-r code{font-size:12.5px;font-weight:500}
-.wl-a{align-items:flex-end;flex:none}
-.wl-a b{font-variant-numeric:tabular-nums}
-.wl-plus{color:var(--up)!important}
-.wl-f{padding:16px}
-.wl-f .btn{width:100%;margin-top:4px}
-.wl-f .wl-acts .btn{margin-top:0}
-.wl-mt{margin-top:12px}
-.wl-hint{margin:8px 0 12px}
-.wl-2fa{font-size:13.5px;flex-wrap:wrap}
-.wl-2fa small{flex-basis:100%;padding-left:28px;font-size:12px;font-weight:400;color:var(--ink3)}
-.wl-seg{grid-template-columns:1fr 1fr 1fr}
-.wl-seg button{font-size:12.5px}
-.wl-dates{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
-.wl-dates .inp{margin-top:4px;font-size:14px}
-.wl-kv{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:10px 0 12px}
-.wl-t{width:100%;border-collapse:collapse;font-size:13px}
-.wl-t th{text-align:right;font-size:12px;font-weight:500;color:var(--ink3);padding:6px 0;border-bottom:1px solid var(--ln)}
-.wl-t th:first-child,.wl-t td:first-child{text-align:left}
-.wl-t td{text-align:right;padding:7px 0;border-bottom:1px solid var(--ln);font-variant-numeric:tabular-nums}
-.wl-t tr:last-child td{border-bottom:0}
+.wl-sub {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink2);
+}
+.wl-card {
+  padding: 20px 16px 16px;
+}
+.wl-l {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink2);
+}
+.wl-big {
+  margin-top: 6px;
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  line-height: 1.05;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.wl-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.wl-acts .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 18px;
+  height: 46px;
+}
+.wl-pri {
+  background: var(--ac);
+}
+.wl-sec {
+  background: var(--sf);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ln2);
+}
+.wl-acts [aria-disabled=true] {
+  opacity: .45;
+  pointer-events: none;
+}
+.wl-bar {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+  margin-top: 20px;
+}
+.wl-bar i {
+  min-width: 4px;
+  border-radius: 2px;
+}
+.wl-av {
+  background: var(--ac);
+}
+.wl-dl {
+  background: #A9B4F5;
+}
+.wl-wd {
+  background: #E0A526;
+}
+.wl-tiles {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+.wl-tile {
+  padding: 14px 16px;
+  border-radius: var(--r-card);
+  background: var(--fill);
+}
+.wl-tl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink2);
+}
+.wl-sq {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex: none;
+}
+.wl-tv {
+  margin-top: 8px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: var(--ink);
+}
+.wl-tile small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.wl-g {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px 12px;
+  margin: 14px 0 0;
+}
+.wl-g div,
+.wl-kv div {
+  min-width: 0;
+}
+.wl-g dt,
+.wl-kv dt {
+  font-size: 12px;
+  color: var(--ink3);
+}
+.wl-g dd,
+.wl-kv dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.wl-flash {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--r-row);
+  background: var(--upt);
+  color: var(--up);
+  font-size: 13px;
+  font-weight: 500;
+}
+.wl-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 0 10px;
+}
+.wl-h h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.wl-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 4px;
+  border-radius: var(--r-card);
+  background: var(--fill);
+}
+.wl-tabs button {
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-row);
+  background: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink2);
+}
+.wl-tabs button span {
+  margin-left: 2px;
+  font-size: 12px;
+  color: var(--ink3);
+}
+.wl-tabs .on {
+  background: var(--sf);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--sh-seg);
+}
+.wl-list {
+  overflow: hidden;
+}
+.wl-r {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.wl-r + .wl-r {
+  border-top: 1px solid var(--ln);
+}
+.wl-r > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.wl-r > span:not(.wl-a) {
+  flex: 1;
+}
+.wl-r b {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wl-r small {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wl-r code {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.wl-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-row);
+  background: var(--fill);
+  color: var(--ink2);
+}
+.wl-i-buy {
+  background: var(--act);
+  color: var(--ac);
+}
+.wl-i-wd {
+  background: var(--wnt);
+  color: var(--wn);
+}
+.wl-i-dep,
+.wl-i-ret {
+  background: var(--upt);
+  color: var(--up);
+}
+.wl-a {
+  align-items: flex-end;
+  flex: none;
+}
+.wl-a b {
+  font-variant-numeric: tabular-nums;
+}
+.wl-a .st {
+  font-weight: 500;
+}
+.wl-plus {
+  color: var(--up)!important;
+}
+.wl-foot {
+  margin: 10px 2px 0;
+  font-size: 12.5px;
+  color: var(--ink3);
+}
+.wl-f {
+  padding: 16px;
+}
+.wl-f .btn {
+  width: 100%;
+  margin-top: 4px;
+}
+.wl-f .wl-acts .btn {
+  margin-top: 0;
+}
+.wl-mt {
+  margin-top: 12px;
+}
+.wl-hint {
+  margin: 8px 0 12px;
+}
+.wl-2fa {
+  font-size: 13.5px;
+  flex-wrap: wrap;
+}
+.wl-2fa small {
+  flex-basis: 100%;
+  padding-left: 28px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink3);
+}
+.wl-seg {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.wl-seg button {
+  font-size: 12.5px;
+}
+.wl-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.wl-dates .inp {
+  margin-top: 4px;
+  font-size: 14px;
+}
+.wl-kv {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+  margin: 10px 0 12px;
+}
+.wl-t {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.wl-t th {
+  text-align: right;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink3);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ln);
+}
+.wl-t th:first-child,
+.wl-t td:first-child {
+  text-align: left;
+}
+.wl-t td {
+  text-align: right;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--ln);
+  font-variant-numeric: tabular-nums;
+}
+.wl-t tr:last-child td {
+  border-bottom: 0;
+}
+/* boards show boxed cards here, not base's full-bleed sections */
+html:not([data-admin]) #view .card.wl-card,
+html:not([data-admin]) #view .card.wl-list {
+  margin-inline: 0;
+  border: 1px solid var(--ln2);
+  border-radius: var(--r-card);
+}

@@ -328,7 +328,7 @@ export function killKey(s, key_id, actor = "admin_ops") {
 }
 
 /** AdminSim stand-in until 08a: a sim bar button asks for the key's last 4. @param {any} s */
-function killPrompt(s) {
+export function killPrompt(s) {
   const v = globalThis.prompt?.("Убить ключ продавца: последние 4 символа (например T4c8)")?.trim();
   if (!v) return;
   // ponytail: first non-revoked key with that last4; 08a picks the exact key id
@@ -336,9 +336,4 @@ function killPrompt(s) {
     x.key_last4 === v && x.status !== "revoked"
   );
   if (k) killKey(s, k.id, "admin_ops");
-}
-
-// sim.js imports rules/index.js, so register after the module graph has loaded (browser only)
-if (globalThis.document) {
-  import("../sim.js").then((m) => m.registerSimAction("Убить ключ…", killPrompt));
 }

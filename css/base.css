@@ -7,67 +7,147 @@ body {
   min-height: 100vh;
 }
 
-/* sim bar: a dev strip, visually apart from the app */
+/* sim bar (dev tool, restyle 29.11): on a phone one quiet light line (clock + persona);
+   tapping it opens a bottom sheet with the rest. Wide screens: a light side panel (below). */
 .sim {
-  background: var(--ink);
-  color: #fff;
-  padding: 6px 12px;
-  font-size: 12px;
-}
-.sim-r {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 30px;
-}
-.sim button {
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid rgba(255,255,255,.2);
-  border-radius: var(--r-chip);
-  background: transparent;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.sim button:active {
-  background: rgba(255,255,255,.12);
-}
-#sim-clock {
-  flex: 1;
-  font-weight: 600;
+  position: relative;
+  z-index: 20;
+  background: var(--sf);
+  border-bottom: 1px solid var(--ln);
+  color: var(--ink3);
   font-size: 12.5px;
 }
-.sim-adv {
-  display: flex;
-  gap: 4px;
-}
-.sim-as {
+.sim-l {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex: 1;
-  min-width: 0;
-  color: rgba(255,255,255,.66);
+  gap: 4px;
+  height: 32px;
+  padding: 0 16px;
   white-space: nowrap;
 }
-.sim select {
-  flex: 1;
+.sim-o {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ink3);
+  font-size: 12.5px;
+}
+.sim-o b {
+  font-weight: 500;
+  color: var(--ink2);
+}
+.sim-l > .sim-o:first-child::after {
+  content: " ·";
+}
+#sim-persona {
+  appearance: none;
+  -webkit-appearance: none;
+  field-sizing: content;
+  flex: 0 1 auto;
   min-width: 0;
-  height: 26px;
-  border: 1px solid rgba(255,255,255,.2);
-  border-radius: var(--r-chip);
-  background: rgba(255,255,255,.08);
-  color: #fff;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  padding: 0;
   font: inherit;
-  font-size: 12px;
-  padding: 0 4px;
+  font-weight: 600;
+  color: var(--ink);
+  text-overflow: ellipsis;
 }
 .sim option,
 .sim optgroup {
   color: var(--ink);
   background: #fff;
+}
+.sim-dn {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 32px;
+  color: var(--ink2);
+}
+.sim-bd {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 26, 51, .32);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+.sim-p {
+  position: fixed;
+  z-index: 21;
+  left: 50%;
+  bottom: 0;
+  width: min(100%, 430px);
+  box-sizing: border-box;
+  padding: 6px 16px calc(16px + env(safe-area-inset-bottom));
+  background: var(--sf);
+  border-radius: 12px 12px 0 0;
+  color: var(--ink);
+  transform: translate(-50%, 100%);
+  visibility: hidden;
+  transition: transform .28s cubic-bezier(.32, .72, 0, 1), visibility 0s .28s;
+}
+.sim.open .sim-bd {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sim.open .sim-p {
+  transform: translate(-50%, 0);
+  visibility: visible;
+  transition-delay: 0s;
+}
+.sim-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+}
+.sim-h b {
+  font-size: 17px;
+  font-weight: 700;
+}
+.sim-x {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ac);
+  font-size: 15px;
+  font-weight: 600;
+}
+.sim-k {
+  margin: 10px 0 6px;
+  font-size: 12.5px;
+  color: var(--ink3);
+}
+.sim-r {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.sim-r button,
+#sim-reset {
+  height: 44px;
+  border: 0;
+  border-radius: var(--r-btn);
+  background: var(--fill);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform .16s ease-out;
+}
+#sim-reset {
+  width: 100%;
+  margin-top: 16px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--ln2);
+  color: var(--dn);
+}
+.sim-r button:active,
+#sim-reset:active {
+  transform: scale(.97);
 }
 
 #banner {
@@ -128,7 +208,7 @@ body {
   position: fixed;
 }
 #view {
-  padding: 14px 16px 96px;
+  padding: 12px 16px 88px;
 }
 body.pushed #view {
   padding-bottom: 24px;
@@ -247,30 +327,80 @@ body.pushed #view {
   color: var(--ink2);
   font-weight: 500;
 }
-.dbg {
+/* Профиль: flat solid wallet block + grouped row cards (Profile.dc.html) */
+.pf-menu {
+  display: block;
   margin-top: 12px;
-  padding: 10px 14px;
 }
-.dbg-r {
-  display: grid;
-  grid-template-columns: 92px 1fr;
-  gap: 8px;
-  padding: 5px 0 0;
-  font-size: 12.5px;
-  color: var(--ink2);
-}
-.dbg-r > span:first-child {
-  color: var(--ink3);
+.pf-grp {
+  margin-top: 10px;
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: var(--r-card);
   overflow: hidden;
-  text-overflow: ellipsis;
 }
-.dbg-r b {
-  color: var(--ink);
+.pf-wal + .pf-grp {
+  margin-top: 12px;
+}
+.li.pf-wal {
+  display: block;
+  height: auto;
+  padding: 14px 16px 12px;
+  border-radius: var(--r-card);
+  background: #1642d2; /* the board's hero blue, as one solid fill */
+  color: rgba(255, 255, 255, .85);
+}
+.pf-wh {
+  display: flex;
+  align-items: center;
+  height: 18px;
+}
+/* small caps keep the DOM text «Кошелёк» while it reads like the board's caps micro-label */
+.pf-wal .pf-wh b,
+.pf-wl {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: .08em;
+  color: rgba(255, 255, 255, .78);
+}
+.pf-op {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
   font-weight: 600;
 }
-.pf-menu {
-  margin-top: 12px;
+.pf-wal .amt {
+  margin-top: 5px;
+  font-size: 32px;
+  color: #fff;
+}
+.pf-wal .amt .c {
+  font-size: 22px;
+  color: rgba(255, 255, 255, .6);
+}
+.pf-wal .hs {
+  margin-top: 10px;
+  border-top-color: rgba(255, 255, 255, .22);
+}
+.pf-wal .hs > div {
+  border-left-color: rgba(255, 255, 255, .22);
+}
+.pf-wal .hm {
+  color: rgba(255, 255, 255, .72);
+}
+.pf-wal .hs strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+.pf-grp .li small {
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 .li .unread {
   color: var(--ac);
@@ -279,7 +409,7 @@ body.pushed #view {
 
 /* Компания */
 .co {
-  padding: 14px;
+  padding: 14px 16px;
 }
 .co-flag {
   display: flex;
@@ -323,7 +453,7 @@ body.pushed #view {
 }
 .nf a {
   display: block;
-  padding: 12px 14px;
+  padding: 12px 16px;
 }
 .nf a + a {
   border-top: 1px solid var(--ln);
@@ -362,12 +492,79 @@ body.pushed #view {
     border-inline: 1px solid var(--ln);
   }
   html:not([data-admin]) .tb {
-    left: calc(50% - 203px);
-    right: calc(50% - 203px);
+    left: calc(50% - 215px);
+    right: calc(50% - 215px);
   }
   html:not([data-admin]) .p2-cta,
   html:not([data-admin]) .ch-cmp {
     left: calc(50% - 215px);
     right: calc(50% - 215px);
+  }
+}
+
+/* Exchange-flat lists (restyle 29.11): on app screens a .card is a full-bleed section
+   divided by hairlines, not a boxed card on grey. Admin keeps its cards. */
+html:not([data-admin]) #view .card {
+  margin-inline: -16px;
+  border: 0;
+  border-block: 1px solid var(--ln);
+  border-radius: 0;
+}
+html:not([data-admin]) #view .card + .card {
+  border-top: 0;
+}
+.ah {
+  background: #fff;
+}
+.ah-t {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -.01em;
+}
+.btn,
+.chip,
+.mb button {
+  transition: transform .16s ease-out;
+}
+.btn:active,
+.chip:active,
+.mb button:active {
+  transform: scale(.97);
+}
+
+/* Wide screens: the sim sits as a light panel beside the centred 430px phone column */
+@media (min-width: 900px) {
+  html:not([data-admin]) .sim {
+    position: fixed;
+    left: 24px;
+    top: 24px;
+    width: 260px;
+    border: 1px solid var(--ln);
+    border-radius: 12px;
+  }
+  html:not([data-admin]) .sim-l {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 12px 16px 0;
+  }
+  html:not([data-admin]) #sim-persona {
+    max-width: 100%;
+  }
+  html:not([data-admin]) .sim-o {
+    pointer-events: none;
+  }
+  html:not([data-admin]) .sim-dn,
+  html:not([data-admin]) .sim-bd,
+  html:not([data-admin]) .sim-h {
+    display: none;
+  }
+  html:not([data-admin]) .sim-p {
+    position: static;
+    width: auto;
+    padding: 0 16px 16px;
+    border-radius: 0 0 12px 12px;
+    transform: none;
+    visibility: visible;
   }
 }

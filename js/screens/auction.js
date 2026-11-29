@@ -77,40 +77,82 @@ const sellerId = (s) => {
   return userOf(s, id)?.is_seller ? id : null;
 };
 
+const CLOCK =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 /** @param {any} s @param {any} l */
 function row(s, l) {
   const top = topBid(l), open = l.status === "open";
+  const soon = open && timeLeft(s, l) < 3600e3;
   return `<a class="au-lot" href="#/lot?id=${esc(l.id)}" data-lot="${esc(l.id)}">
-    <div class="au-l1"><span class="au-m nw">${lg(l.model)}${esc(label(s, l.model))}</span>
-      <b class="disp num">${top ? top.pct : l.start_pct}%</b></div>
-    <div class="au-l2"><small>${esc(nameOf(s, l.user_id))} · ${code(l)}</small>
-      <small>${top ? BID_ST[/** @type {"leading"} */ (top.status)] : "старт"}</small></div>
-    <div class="au-l2"><small>Объём <b class="num">${usd(l.volume_usd)}</b> · ${
+    <span class="au-logo">${lg(l.model)}</span>
+    <span class="au-c">
+      <b class="au-m nw">${esc(label(s, l.model))}</b>
+      <small class="nw">${esc(nameOf(s, l.user_id))} · ${code(l)}</small>
+      <small class="nw">Объём <b class="num">${usd(l.volume_usd)}</b> · ${
     bidsTxt(l.bids.length)
-  }</small>${open ? `<b class="num au-left">${left(timeLeft(s, l))}</b>` : status(s, l)}</div>
+  }</small>
+    </span>
+    <span class="au-r">
+      <b class="disp num au-pct">${top ? top.pct : l.start_pct}%</b>
+      <small>${top ? BID_ST[/** @type {"leading"} */ (top.status)] : "старт"}</small>
+      ${
+    open
+      ? `<span class="au-left num nw${soon ? " au-soon" : ""}">${CLOCK}${
+        left(timeLeft(s, l))
+      }</span>`
+      : status(s, l)
+  }
+    </span>
   </a>`;
 }
 
+/** Root tab: Идут · Скоро конец · Мои лоты · Мои ставки. */
+let tab = "all";
+
 /** Аукцион root. @param {HTMLElement} view @param {any} s */
 export function auction(view, s) {
-  const open = s.lots.filter((/** @type {any} */ l) => l.status === "open")
+  const all = s.lots.filter((/** @type {any} */ l) => l.status === "open")
     .sort((/** @type {any} */ a, /** @type {any} */ b) => timeLeft(s, a) - timeLeft(s, b));
   const done = s.lots.filter((/** @type {any} */ l) => l.status !== "open").reverse();
-  const soon = open.filter((/** @type {any} */ l) => timeLeft(s, l) < 3600e3).length;
+  const soon = all.filter((/** @type {any} */ l) => timeLeft(s, l) < 3600e3).length;
+  const me = s.persona, sid = sellerId(s);
+  /** @type {Record<string, (l: any) => boolean>} */
+  const by = {
+    all: () => true,
+    soon: (l) => timeLeft(s, l) < 3600e3,
+    mine: (l) => l.user_id === me || l.user_id === sid,
+    bids: (l) => l.bids.some((/** @type {any} */ b) => b.user_id === me),
+  };
+  const open = all.filter(by[tab]);
   const cta = `<a class="btn" id="au-new" href="#/lot-new">${ctaLabel(s, "Выставить лот")}</a>`;
+  const tabs = `<div class="au-tabs" role="tablist">${
+    [["all", "Идут"], ["soon", "Скоро конец"], ["mine", "Мои лоты"], ["bids", "Мои ставки"]].map((
+      [k, l],
+    ) =>
+      `<button type="button" role="tab" data-t="${k}" aria-selected="${tab === k}"${
+        tab === k ? ' class="on"' : ""
+      }>${l}</button>`
+    ).join("")
+  }</div>`;
   view.innerHTML = `<div class="au">
     ${
-    open.length
-      ? `<div class="h2"><h3>Идут</h3>${cta}</div>
-    <p class="h2-sub" id="au-sum">${open.length} ${
-        pl(open.length, ["лот", "лота", "лотов"])
+    all.length
+      ? `<div class="au-top"><h1 class="disp">Аукцион</h1><a class="lk au-new" id="au-new" href="#/lot-new"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>${
+        ctaLabel(s, "Выставить лот")
+      }</a></div>${tabs}
+    <p class="h2-sub au-sum" id="au-sum">${all.length} ${
+        pl(all.length, ["лот", "лота", "лотов"])
       } · ставка в % от прайса${
         soon ? ` · ${soon} ${pl(soon, ["кончится", "кончатся", "кончатся"])} в течение часа` : ""
       }</p>
-    <div class="card au-list" id="au-lots">${
-        open.map((/** @type {any} */ l) => row(s, l)).join("")
-      }</div>`
-      : `<div class="au-empty" id="au-empty"><b>Лотов пока нет</b>${cta}</div>`
+    ${
+        open.length
+          ? `<div class="card au-list" id="au-lots">${
+            open.map((/** @type {any} */ l) => row(s, l)).join("")
+          }</div>`
+          : '<p class="au-none">Здесь пока пусто.</p>'
+      }`
+      : `<div class="au-top"><h1 class="disp">Аукцион</h1></div><div class="au-empty" id="au-empty"><b>Лотов пока нет</b>${cta}</div>`
   }
     ${
     done.length
@@ -121,6 +163,12 @@ export function auction(view, s) {
       : ""
   }
   </div>`;
+  view.querySelector(".au-tabs")?.addEventListener("click", (e) => {
+    const t = /** @type {HTMLElement} */ (e.target).closest("button");
+    if (!t) return;
+    tab = t.dataset.t ?? "all";
+    auction(view, s);
+  });
 }
 
 /** Lot detail: header, timer, bid history, bid form or seller actions. @param {HTMLElement} view

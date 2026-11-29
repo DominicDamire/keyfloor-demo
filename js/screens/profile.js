@@ -1,7 +1,10 @@
 // @ts-check
 // Профиль root, «Компания» (AC 55) and the «Уведомления» feed (stands in for the bot).
-import { esc, shortDateTime } from "../fmt.js";
+import { esc, money, shortDateTime } from "../fmt.js";
 import { PERSON } from "../sim.js";
+import { wallet as balances } from "../rules/wallet.js";
+import { sellerOf } from "../rules/seller.js";
+import { isMerchant, isNewSeller } from "../rules/core.js";
 
 const chev =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
@@ -16,11 +19,6 @@ const ADMIN_ROW = [
   '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
 ];
 const MENU = [
-  [
-    "#/wallet",
-    "Кошелёк",
-    '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M16 12.5h2"/>',
-  ],
   [
     "#/orders",
     "Мои заказы",
@@ -41,6 +39,8 @@ const MENU = [
     "Мои тендеры и ставки",
     '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6M9 18h3"/>',
   ],
+];
+const MENU2 = [
   [
     "#/company",
     "Компания",
@@ -97,6 +97,13 @@ export function profile(view, s) {
   const fg = admin || s.persona === 1 ? "var(--ac)" : "var(--ink)";
   const company = u?.is_company && u.company_name ? u.company_name : "";
   const n = unread(s);
+  const sum = summaries(s);
+  const row = (/** @type {string[]} */ [h, l, d]) =>
+    `<a class="li" href="${h}"><span>${ic(d)}</span><b>${l}</b>${
+      h === "#/notifications"
+        ? `<small><span id="pf-unread" class="unread num"${n ? "" : " hidden"}>${n}</span></small>`
+        : `<small>${esc(sum[h] ?? "")}</small>`
+    }${chev}</a>`;
 
   view.innerHTML = `
     <div class="pf-top">
@@ -109,19 +116,97 @@ export function profile(view, s) {
         <div id="pf-company" class="nw pf-sub"${company ? "" : " hidden"}>${esc(company)}</div>
       </div>
     </div>
-    <nav id="pf-menu" class="card pf-menu">${
-    (admin ? [ADMIN_ROW, ...MENU] : MENU).map(([h, l, d]) =>
-      `<a class="li" href="${h}"><span>${ic(d)}</span><b>${l}</b>${
-        h === "#/notifications"
-          ? `<small><span id="pf-unread" class="unread num"${
-            n ? "" : " hidden"
-          }>${n}</span></small>`
-          : h === "#/company"
-          ? `<small>${company ? "вкл" : "выкл"}</small>`
-          : "<small></small>"
-      }${chev}</a>`
-    ).join("")
-  }</nav>`;
+    <nav id="pf-menu" class="pf-menu">${
+    admin ? `<div class="pf-grp">${row(ADMIN_ROW)}</div>` : walletBlock(s)
+  }
+      <div class="pf-grp">${MENU.map(row).join("")}</div>
+      <div class="pf-grp">${MENU2.map(row).join("")}</div>
+    </nav>`;
+}
+
+/** Кошелёк · доступно: the same balances Кошелёк shows (rules/wallet.js). @param {any} s */
+function walletBlock(s) {
+  const b = balances(s, s.persona);
+  const [int, cents] = money(b.available).split(".");
+  const stat = (/** @type {string} */ l, /** @type {number} */ v) =>
+    `<div><span class="hm">${l}</span><strong class="num nw">${money(v)}</strong></div>`;
+  return `<a class="li pf-wal" href="#/wallet">
+      <div class="pf-wh"><b>Кошелёк</b><span class="pf-wl">&nbsp;· доступно</span><span class="pf-op">Открыть${chev}</span></div>
+      <div class="amt disp num nw">${int}<span class="c">.${cents}</span></div>
+      <div class="hs">${stat("В сделках", b.deals)}${stat("Выводится", b.withdrawing)}${
+    stat("Всего", b.total)
+  }</div>
+    </a>`;
+}
+
+/** 1 покупка / 2 покупки / 5 покупок. @param {number} n @param {[string,string,string]} w */
+const plural = (n, w) =>
+  `${n} ${
+    w[
+      n % 10 === 1 && n % 100 !== 11
+        ? 0
+        : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)
+        ? 1
+        : 2
+    ]
+  }`;
+/** Join the non-empty parts; "" when there is nothing to say. @param {string[]} p */
+const parts = (p) => p.filter(Boolean).join(" · ");
+
+/** Right-side row summaries, all from state; a row with no data stays empty. @param {any} s */
+function summaries(s) {
+  const ids = myIds(s);
+  const sel = userOf(s, sellerOf(s));
+  const seller = sel?.is_seller ? sel : null;
+  const live = s.orders.filter((/** @type {any} */ o) => o.status === "active");
+  const buys = live.filter((/** @type {any} */ o) => ids.includes(o.buyer_id)).length;
+  const sales = live.filter((/** @type {any} */ o) => ids.includes(o.seller_id)).length;
+  const ads = seller
+    ? s.sell_ads.filter((/** @type {any} */ a) => a.user_id === seller.user_id)
+    : [];
+  const on = ads.filter((/** @type {any} */ a) => a.on).length;
+  const tn = s.tenders.filter((/** @type {any} */ t) => ids.includes(t.user_id)).length;
+  const bids = s.tenders.flatMap((/** @type {any} */ t) => t.bids)
+    .filter((/** @type {any} */ b) => ids.includes(b.user_id)).length;
+  const u = s.persona === "admin_ops" ? null : userOf(s, s.persona);
+  return /** @type {Record<string,string>} */ ({
+    "#/orders": parts([
+      buys ? plural(buys, ["покупка", "покупки", "покупок"]) : "",
+      sales ? plural(sales, ["продажа", "продажи", "продаж"]) : "",
+    ]) || "пока нет",
+    "#/my-ads": seller
+      ? parts([on ? `${on} вкл` : "", ads.length - on ? `${ads.length - on} выкл` : ""]) ||
+        "пока нет"
+      : "",
+    "#/seller": seller ? seller.shop_name || seller.username : "",
+    "#/my-tenders": parts([
+      tn ? plural(tn, ["тендер", "тендера", "тендеров"]) : "",
+      bids ? plural(bids, ["ставка", "ставки", "ставок"]) : "",
+    ]) || "пока нет",
+    "#/company": u ? (u.is_company && u.company_name ? "вкл" : "выкл") : "",
+    "#/badges": seller ? badges(s, seller) : "",
+    "#/check": "паспорт pz_",
+    "#/settings":
+      ({ auto: "Авто", lite: "Lite", pro: "Pro" })[/** @type {"auto"} */ (s.lite_pro)] ?? "",
+    "#/support": "чат с командой",
+  });
+}
+
+/** «Проверенный · Мерчант 2 из 3». @param {any} s @param {any} u */
+function badges(s, u) {
+  const st = s.settings, x = u.stats;
+  // ponytail: same three checks as core isMerchant, counted for the «N из 3» hint
+  const met = x && x.deals
+    ? [
+      x.deals >= st.merchant_min_orders,
+      x.uptime_pct != null && x.uptime_pct >= st.merchant_min_uptime_pct,
+      x.disputes / x.deals * 100 <= st.merchant_max_dispute_pct,
+    ].filter(Boolean).length
+    : 0;
+  return parts([
+    isNewSeller(s, u) ? "" : "Проверенный",
+    isMerchant(st, u) ? "Мерчант" : met ? `Мерчант ${met} из 3` : "",
+  ]);
 }
 
 /** «Компания»: flag + name, 2–80 chars (AC 55). @param {HTMLElement} view @param {any} s @param {any} ctx */

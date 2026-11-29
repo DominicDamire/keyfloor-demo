@@ -58,7 +58,7 @@ function seen(s, u) {
 }
 export const av = (/** @type {any} */ u, size = 40) =>
   `<span class="av" style="width:${size}px;height:${size}px;font-size:${
-    size > 40 ? 15 : 13
+    size > 40 ? 15 : size <= 24 ? 10 : 13
   }px;background:${esc(u.avatar_bg)}">${esc(u.avatar)}</span>`;
 /** @param {any} s @param {number} id */
 const keyOf = (s, id) => s.seller_keys.find((/** @type {any} */ k) => k.id === id);
@@ -156,26 +156,31 @@ export function p2p(view, s, ctx) {
           const own = me.includes(a.user_id);
           const k = keyOf(s, a.seller_key_id);
           const more = a.models.length - 1;
-          return `<a class="or p2-ad${own ? " own" : ""}" ${
+          // Binance-style ad row: who → price → labelled limits → models + «Купить».
+          // ponytail: «Купить» is a span inside the row link (no nested interactive), same href.
+          return `<a class="p2-ad p2-row${own ? " own" : ""}" ${
             own ? "" : `href="#/buy?ad=${a.id}"`
           } data-ad="${a.id}" data-seller="${esc(u.username)}">
-          ${av(u)}
-          <span class="p2-mid">
-            <span class="p2-n"><b class="nw">${esc(shopName(u))}</b>${
+          <span class="p2-n">${av(u, 22)}<b class="nw">${esc(shopName(u))}</b>${
             isMerchant(s.settings, u) ? merchantMark : ""
-          }${own ? '<span class="p2-own nw">Ваш магазин</span>' : seen(s, u)}</span>
-            <span class="p2-ms">${model(s, a.models[0])}${
-            more ? `<span class="p2-more">+${more}</span>` : ""
+          }<span class="sp"></span>${
+            own ? '<span class="p2-own nw">Ваш магазин</span>' : seen(s, u)
           }</span>
-            <span class="p2-st">${
+          <span class="p2-st">${
             k?.verified ? verified : ""
-          }<span class="num nw">${u.stats.success_pct}% · ${grp(u.stats.deals)}</span></span>
-          </span>
-          <span class="p2-r">
-            <b class="disp num nw">${a.pct}%</b>
-            <span class="num nw p2-vol">${usd(a.volume_usd)}</span>
-            <small class="num nw">${usd(a.min_usd)} – ${usd(a.max_usd)}</small>
-          </span>
+          }<span class="num nw">${u.stats.success_pct}% успешно</span><span class="num nw">${
+            grp(u.stats.deals)
+          } сделок</span></span>
+          <span class="p2-px"><b class="disp num nw">${a.pct}%</b><small>от прайса</small></span>
+          <span class="p2-kl"><small>Лимит</small><span class="num nw">${usd(a.min_usd)} – ${
+            usd(a.max_usd)
+          }</span></span>
+          <span class="p2-kl"><small>Доступно</small><span class="num nw p2-vol">${
+            usd(a.volume_usd)
+          }</span></span>
+          <span class="p2-ft"><span class="p2-ms">${model(s, a.models[0])}${
+            more ? `<span class="p2-more">+${more}</span>` : ""
+          }</span>${own ? "" : '<span class="btn p2-buy">Купить</span>'}</span>
         </a>`;
         }).join("")
       }</div>`
@@ -222,7 +227,8 @@ function sellerCard(s, ad, extra = "") {
       <span class="p2-n"><b class="nw">${esc(shopName(u))}</b>${
     isMerchant(s.settings, u) ? `<span class="p2-mt nw">${ICON.merchant}Мерчант</span>` : ""
   }</span>
-      <span class="p2-st">${k?.verified ? verified : ""}${seen(s, u)}<span class="num nw">${
+      ${k?.verified ? `<span class="p2-st">${verified}</span>` : ""}
+      <span class="p2-st">${seen(s, u)}<span class="num nw">${
     grp(u.stats.deals)
   } сделок · ${u.stats.success_pct}%</span></span>
     </span><span class="p2-r"><b class="disp num nw">${ad.pct}%</b><small>от прайса</small></span></div>
@@ -315,7 +321,11 @@ function amountStep(view, s, ctx, ad, u, buyer) {
         usd(ad.max_usd)
       }</b></span><span><small>Остаток</small><b class="num nw">${
         usd(ad.volume_usd)
-      }</b></span><span><small>Ответ p50</small><b class="num nw">${u.stats.p50_ms} мс</b></span></div>`,
+      }</b></span><span><small>Ключ</small><b class="num nw">${
+        [keyOf(s, ad.seller_key_id)?.tier, `${u.stats.p50_ms} мс`].filter(Boolean).map(esc).join(
+          " · ",
+        )
+      }</b></span></div>`,
     )
   }
     <label class="co-l p2-lab" for="buy-v">Пакет: сколько использования по прайсу</label>
@@ -345,6 +355,9 @@ function amountStep(view, s, ctx, ad, u, buyer) {
     /** @type {HTMLElement} */ (view.querySelector("#buy-use")).textContent = usd(v);
     next.innerHTML = `Далее <small class="num">${money(quote(v, ad.pct))}</small>`;
     err.hidden = true;
+    for (const c of view.querySelectorAll(".p2-pre .chip")) {
+      c.classList.toggle("on", Number(/** @type {HTMLElement} */ (c).dataset.v) * 1e6 === v);
+    }
   };
   upd();
   inp.oninput = upd;

@@ -62,7 +62,12 @@ export function left(s, iso) {
 
 /** @param {any} s @param {any} t */
 function statusWord(s, t) {
-  if (t.status === "open") return `<span class="tn-left num nw">${left(s, t.bids_until)}</span>`;
+  if (t.status === "open") {
+    const soon = Date.parse(t.bids_until) - Date.parse(s.now) < DAY;
+    return `<span class="tn-left num nw${soon ? " tn-soon" : ""}">${CLOCK}${
+      left(s, t.bids_until)
+    }</span>`;
+  }
   return {
     picking: '<span class="st st-wn">Выбор победителей</span>',
     closed: '<span class="st st-up">Заказы открыты</span>',
@@ -80,16 +85,18 @@ function bidWord(t, b) {
   return '<span class="st st-mu">Отозвана</span>';
 }
 
-const coMark =
-  '<span class="tn-co-m nw"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5l8-3v19M12 9h8v12M8 8v.01M8 12v.01M8 16v.01M16 13v.01M16 17v.01"/></svg>Компания</span>';
+const CLOCK =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const SNOW =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>';
 /** @param {any} s @param {any} t */
 function company(s, t, st = true) {
   const u = userOf(s, t.user_id);
   return `<div class="tn-co">${av(u, 32)}<span class="tn-co-n"><b class="nw">${
     esc(companyName(u))
-  }</b>${u.is_company ? coMark : ""}</span><span class="sp"></span>${
-    st ? statusWord(s, t) : ""
-  }</div>`;
+  }</b>${
+    u.is_company ? '<span class="tn-tag nw">Компания</span>' : ""
+  }</span><span class="sp"></span>${st ? statusWord(s, t) : ""}</div>`;
 }
 /** @param {any} t */
 const bidCount = (t) =>
@@ -113,7 +120,7 @@ function card(s, t) {
       String(bidCount(t)),
     ]])
   }
-    <div class="tn-foot"><span>Бюджет <b class="num">${money(t.budget_usd)}</b>${
+    <div class="tn-foot"><span>${SNOW}Бюджет <b class="num">${money(t.budget_usd)}</b>${
     t.frozen_usd ? " заморожен" : ""
   }</span><span>пакет ${t.term_days} дней</span></div></a>`;
 }
@@ -124,6 +131,8 @@ const empty = (/** @type {string} */ line) =>
   }</p><a class="btn" href="#/tender/new">Создать тендер</a></div>`;
 
 // ---- Тендеры root ----
+const PLUS =
+  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 let tab = "open";
 let flt = "";
 
@@ -147,38 +156,42 @@ export function tenders(view, s) {
   const nOpen = s.tenders.filter(by.open).length;
   const label = (/** @type {string} */ id) =>
     s.models.find((/** @type {any} */ m) => m.id === id)?.label ?? id;
-  view.innerHTML = `<div class="tn-head"><p>Компании покупают объём, продавцы ставят %</p>
+  view.innerHTML =
+    `<div class="tn-head"><div><h1 class="disp">Тендеры</h1><p>Компании покупают объём, продавцы ставят %</p></div>
     <a id="tn-new" class="btn tn-btn" href="#/tender/new">${
-    s.settings.market_open ? "Создать" : "Рынок закрыт"
-  }</a></div>
+      s.settings.market_open ? `${PLUS}Создать` : "Рынок закрыт"
+    }</a></div>
     <div class="p2-seg tn-seg" role="tablist">${
-    [["open", `Открытые <span class="num">${nOpen}</span>`], ["mine", "Мои"], ["done", "Закрытые"]]
-      .map(([k, l]) =>
-        `<button type="button" role="tab" data-tab="${k}" aria-selected="${tab === k}"${
-          tab === k ? ' class="on"' : ""
-        }>${l}</button>`
-      ).join("")
-  }</div>
-    ${
-    models.length
-      ? `<div class="p2-chips" id="tn-models">${
-        [["", "Все модели"], ...models.map((m) => [m, label(m)])].map(([m, l]) =>
-          `<button type="button" class="chip${flt === m ? " on" : ""}" data-m="${esc(m)}">${
-            esc(l)
-          }</button>`
+      [["open", `Открытые <span class="num">${nOpen}</span>`], ["mine", "Мои"], [
+        "done",
+        "Закрытые",
+      ]]
+        .map(([k, l]) =>
+          `<button type="button" role="tab" data-tab="${k}" aria-selected="${tab === k}"${
+            tab === k ? ' class="on"' : ""
+          }>${l}</button>`
         ).join("")
-      }</div>`
-      : ""
-  }
+    }</div>
+    ${
+      models.length
+        ? `<div class="p2-chips" id="tn-models">${
+          [["", "Все модели"], ...models.map((m) => [m, label(m)])].map(([m, l]) =>
+            `<button type="button" class="chip${flt === m ? " on" : ""}" data-m="${esc(m)}">${
+              esc(l)
+            }</button>`
+          ).join("")
+        }</div>`
+        : ""
+    }
     <div id="tn-list" class="tn-list">${
-    list.length ? list.map((/** @type {any} */ t) => card(s, t)).join("") : empty(
-      tab === "open"
-        ? "Тендеров пока нет"
-        : tab === "mine"
-        ? "У вас пока нет тендеров и ставок"
-        : "Закрытых тендеров нет",
-    )
-  }</div>`;
+      list.length ? list.map((/** @type {any} */ t) => card(s, t)).join("") : empty(
+        tab === "open"
+          ? "Тендеров пока нет"
+          : tab === "mine"
+          ? "У вас пока нет тендеров и ставок"
+          : "Закрытых тендеров нет",
+      )
+    }</div>`;
   view.querySelector(".tn-seg")?.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b) return;

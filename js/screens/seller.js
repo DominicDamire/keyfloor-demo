@@ -3,7 +3,7 @@
 // Seller keys are only ever shown as ••••last4; a pasted plaintext never reaches state.
 import { esc, maskKey, money, shortDateTime } from "../fmt.js";
 import { check } from "../rules/gateway.js";
-import { ctaLabel } from "../rules/core.js";
+import { ctaLabel, isNewSeller } from "../rules/core.js";
 import { usd } from "../rules/orders.js";
 import {
   addKey,
@@ -16,8 +16,22 @@ import {
   setAdOn,
 } from "../rules/seller.js";
 import { myIds } from "./profile.js";
+import { av } from "./p2p.js";
 
 const M = 1e6;
+/** Russian plural. @param {number} n @param {[string, string, string]} w */
+const pl = (n, [one, few, many]) => {
+  const a = n % 10, b = n % 100;
+  return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
+};
+const IC = {
+  key:
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="12" r="3.5"/><path d="M11 12h10M17 12v3M20 12v2"/></svg>',
+  plus:
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+};
+const VF =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>';
 /** Screen-local UI state; it survives the re-render that follows every commit. */
 const ui = {
   /** @type {number|null} */ owner: null,
@@ -49,10 +63,6 @@ function seller(s) {
 const notSeller =
   `<div class="stub"><b>Только для продавцов</b><p>Войдите как продавец через «Войти как».</p></div>`;
 
-/** @param {string} id @param {string} l @param {number} v */
-const cell = (id, l, v) =>
-  `<span><small>${l}</small><b id="${id}" class="num nw">${money(v)}</b></span>`;
-
 /** Кабинет продавца. @param {HTMLElement} view @param {any} s @param {any} ctx */
 export function cabinet(view, s, ctx) {
   const u = seller(s);
@@ -81,9 +91,13 @@ export function cabinet(view, s, ctx) {
       }. Отозвать?</span><button class="btn" data-rv-yes="${k.id}" type="button">Отозвать</button><button class="sl-tx" data-rv-no type="button">Отмена</button></div>`
       : "";
     return `<div class="sl-key" data-last4="${esc(k.key_last4)}">
-      <div class="sl-k1"><b class="nw">${esc(k.label ?? "Без названия")}</b><span class="num nw">${
+      <div class="sl-k1"><span class="sl-pv">${
+      esc(k.provider.slice(0, 2).toUpperCase())
+    }</span><span class="sl-kn"><b class="nw">${
+      esc(k.label ?? "Без названия")
+    }</b><span class="num nw sl-mask">${
       maskKey(esc(k.key_last4))
-    }</span><span class="sp"></span><span class="sl-kst st ${KCLS[w]}">${w}</span>${
+    }</span></span><span class="sp"></span><span class="sl-kst st ${KCLS[w]}">${w}</span>${
       w === "Активен" && k.verified ? '<span class="sl-ok nw">· Проверен</span>' : ""
     }</div>
       <div class="sl-k2"><span class="nw">${
@@ -109,9 +123,12 @@ export function cabinet(view, s, ctx) {
       ctaLabel(s, "Проверить и добавить")
     }</button>
       </div>`
-    : `<button id="sl-add-open" class="btn l sl-wide" type="button"${
+    : "";
+  const addBtn = ui.adding
+    ? ""
+    : `<button id="sl-add-open" class="btn l sl-out" type="button"${
       ctx.banned ? " disabled" : ""
-    }>${ctaLabel(s, "Добавить ключ")}</button>`;
+    }>${IC.key}${ctaLabel(s, "Добавить ключ")}</button>`;
   const msg = km
     ? `<div id="sl-k-msg" class="sl-msg ${km.status === 201 ? "ok" : "dn"}" role="status">${
       km.status === 201
@@ -135,38 +152,75 @@ export function cabinet(view, s, ctx) {
     : `<p class="sl-note">Выплат пока нет.</p>`;
   const used = c.limit ? Math.min(100, Math.round(c.in_ads / c.limit * 100)) : 0;
 
+  const st = s.settings;
+  const k0 = c.keys.find((/** @type {any} */ k) => k.status !== "revoked");
+  const k0meta = k0
+    ? [k0.provider, k0.tier, k0.rpm_limit ? `${k0.rpm_limit.toLocaleString("ru-RU")} RPM` : null]
+      .filter(Boolean).join(" · ")
+    : "";
+  const deals = u.stats?.deals;
+  const pendWd = s.withdrawals.filter((/** @type {any} */ w) =>
+    w.user_id === u.user_id && w.status === "pending"
+  );
   view.innerHTML = `<div class="sl" id="sl">
-    <div class="sl-top"><b class="disp nw">${
+    <div class="sl-id">${av(u, 64)}<div class="sl-idt"><b class="disp nw sl-name">${
     esc(u.shop_name || u.username)
-  }</b><a href="#/my-ads" class="sl-lnk">Мои объявления</a></div>
-    <section class="card sl-c"><div class="mic">Залог</div>
-      <div class="p2-3">${cell("sl-dep", "Депозит", c.deposit)}${
-    cell("sl-dep-ord", "В заказах", c.in_orders)
-  }${cell("sl-dep-free", "Свободно", c.deposit_free)}</div></section>
-    <section class="card sl-c"><div class="mic">Лимит объявлений</div>
-      <div class="p2-3"><span><small>Лимит</small><b id="sl-lim" class="num nw">${
-    usd(c.limit)
-  }</b></span><span><small>В объявлениях</small><b id="sl-lim-ads" class="num nw">${
-    usd(c.in_ads)
-  }</b></span><span><small>Свободно</small><b id="sl-lim-free" class="num nw">${
-    usd(c.limit_free)
-  }</b></span></div>
-      <span class="bar sl-bar"><i style="width:${used}%"></i></span>
-      <p class="sl-note">Лимит = ${s.settings.volume_multiplier} × депозит${
-    c.limit < s.settings.volume_multiplier * c.deposit
-      ? `, для новых продавцов не больше ${usd(s.settings.new_seller_volume_cap_usd)}`
+  }</b>${isNewSeller(s, u) ? "" : `<span class="sl-vf nw">${VF}Проверенный продавец</span>`}
+      <div class="sl-on">${
+    u.online ? '<span class="sl-onl">онлайн</span>' : '<span class="sl-off">не в сети</span>'
+  }${k0meta ? `<span>${esc(k0meta)}</span>` : ""}</div>${
+    deals != null
+      ? `<div class="sl-stat num">${deals.toLocaleString("ru-RU")} ${
+        pl(deals, ["сделка", "сделки", "сделок"])
+      } · ${u.stats.success_pct}% выполнено</div>`
       : ""
+  }</div></div>
+    <div class="sl-btns">${addBtn}<a href="#/my-ads" class="btn l sl-pri sl-lnk">${IC.plus}Новое объявление</a></div>
+    <section class="card sl-c"><div class="sl-lab"><i class="sl-sq sl-sq-p"></i>В ожидании</div>
+      <div id="sl-pend" class="sl-big disp num nw">${money(c.pending)}</div>
+      <dl class="sl-kv">${bucket}</dl>
+      <p class="sl-note">Холд ${st.hold_days_trusted} ${
+    pl(st.hold_days_trusted, ["день", "дня", "дней"])
+  } у проверенных продавцов, у новых — ${st.hold_days_new} ${
+    pl(st.hold_days_new, ["день", "дня", "дней"])
   }.</p></section>
-    <section class="card sl-c"><div class="mic">Деньги продавца</div>
-      <dl class="p2-kv sl-kv">
-        <div><dt>В холде</dt><dd id="sl-pend" class="num">${money(c.pending)}</dd></div>
-        ${bucket}
-        <div><dt>Доступно</dt><dd id="sl-avail" class="num">${money(c.available)}</dd></div>
-        <div><dt>Выводится</dt><dd id="sl-wd" class="num">${money(c.withdrawing)}</dd></div>
+    <section class="card sl-c"><div class="sl-lab"><i class="sl-sq sl-sq-a"></i>Доступно к выводу</div>
+      <div id="sl-avail" class="sl-big disp num nw">${money(c.available)}</div>
+      ${
+    c.withdrawing
+      ? `<p class="sl-wdl"><span><b id="sl-wd" class="num">${money(c.withdrawing)}</b> ${
+        pendWd.length ? "на ручной проверке" : "выводится"
+      }${pendWd.length ? ` с ${esc(shortDateTime(pendWd[0].created_at))}` : ""}</span></p>`
+      : `<p class="sl-wdl">Выводится <b id="sl-wd" class="num">${money(c.withdrawing)}</b></p>`
+  }
+      <a class="btn l sl-wbtn" href="#/wallet?m=withdraw">Вывести</a>
+      <p class="sl-note">от ${usd(st.min_withdraw_usd)}, до ${
+    usd(st.auto_withdraw_max_usd)
+  } — автоматически</p></section>
+    <section class="card sl-c"><div class="sl-lab"><i class="sl-sq sl-sq-w"></i>Залог заблокирован</div>
+      <div id="sl-dep-ord" class="sl-big disp num nw">${money(c.in_orders)}</div>
+      <dl class="sl-kv">
+        <div><dt>Залог</dt><dd id="sl-dep" class="num">${money(c.deposit)}</dd></div>
+        <div class="sl-tot"><dt>Свободно из залога</dt><dd id="sl-dep-free" class="num">${
+    money(c.deposit_free)
+  }</dd></div>
       </dl></section>
-    <section class="card sl-c"><div class="mic">Ключи</div>
+    <section class="card sl-c"><div class="sl-lab"><i class="sl-sq sl-sq-i"></i>Объём объявлений</div>
+      <div class="sl-big disp num nw"><span id="sl-lim-ads">${
+    usd(c.in_ads)
+  }</span> <small>из <span id="sl-lim">${usd(c.limit)}</span></small></div>
+      <span class="sl-bar"><i style="width:${used}%"></i></span>
+      <p class="sl-note">Лимит = ${st.volume_multiplier} × залог ${usd(c.deposit)}${
+    c.limit < st.volume_multiplier * c.deposit
+      ? `, для новых продавцов не больше ${usd(st.new_seller_volume_cap_usd)}`
+      : ""
+  }. Свободно <b id="sl-lim-free" class="num">${usd(c.limit_free)}</b>.</p></section>
+    <section class="card sl-c"><h3 class="sl-h">Ключи</h3>
+      <p class="sl-note sl-hn">На один ключ — до ${max} ${
+    pl(max, ["заказа", "заказов", "заказов"])
+  } сразу.</p>
       <div id="sl-keys">${keys}</div>${msg}${add}</section>
-    <section class="card sl-c"><div class="mic">Выплаты по заказам</div>
+    <section class="card sl-c"><h3 class="sl-h">Выплаты по заказам</h3>
       <div id="sl-pays">${pays}</div></section>
   </div>`;
 

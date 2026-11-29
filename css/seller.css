@@ -263,3 +263,228 @@ select.inp {
   font-weight: 600;
   letter-spacing: -.01em;
 }
+
+/* restyle C (29.11): board Seller.dc.html at 390 — identity, two actions, metric cards, key rows */
+html:not([data-admin]) #view .card.sl-c {
+  margin-inline: 0;
+  padding: 18px 16px;
+  border: 1px solid var(--ln2);
+  border-radius: var(--r-card);
+}
+.sl-id {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 4px;
+}
+.sl-idt {
+  min-width: 0;
+}
+.sl-name {
+  display: block;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -.025em;
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sl-on {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 6px;
+  font-size: 13.5px;
+  color: var(--ink2);
+}
+.sl-onl {
+  color: var(--up);
+  font-weight: 500;
+}
+.sl-off {
+  color: var(--ink3);
+}
+.sl-stat {
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--ink2);
+}
+.sl-btns {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 0;
+}
+.sl-btns .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  text-decoration: none;
+}
+.sl-out {
+  background: var(--sf);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ln2);
+}
+.sl-pri.sl-lnk {
+  background: var(--ac);
+  color: #fff;
+  font-size: 14px;
+}
+.sl-lab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink2);
+}
+.sl-sq {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+.sl-sq-p {
+  background: #A9B4F5;
+}
+.sl-sq-a {
+  background: var(--ac);
+}
+.sl-sq-w {
+  background: #E0A526;
+}
+.sl-sq-i {
+  background: var(--ink);
+}
+.sl-big {
+  margin: 8px 0 10px;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -.025em;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.sl-big small {
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink2);
+}
+.sl-c .sl-kv {
+  margin: 0 0 10px;
+}
+.sl-c .sl-kv > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  font-size: 13.5px;
+}
+.sl-c .sl-kv dt {
+  color: var(--ink);
+  font-weight: 400;
+}
+.sl-c .sl-kv dd {
+  margin: 0;
+  font-weight: 650;
+}
+.sl-c .sl-kv .sl-b dt,
+.sl-c .sl-kv .sl-b dd {
+  color: var(--ink);
+  font-size: 13.5px;
+}
+.sl-c .sl-kv .sl-tot {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ln);
+}
+.sl-wdl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: var(--wn);
+}
+.sl-vf {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--ac);
+}
+.sl-wdl b {
+  font-weight: 600;
+}
+.sl-wbtn {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 20px;
+}
+.sl-wbtn + .sl-note {
+  margin-top: 10px;
+}
+.sl-c .sl-bar {
+  display: block;
+  height: 10px;
+  margin: 4px 0 12px;
+  border-radius: 3px;
+  background: var(--track);
+  overflow: hidden;
+}
+.sl-c .sl-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ink);
+}
+.sl-note b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.sl-h {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.sl-hn {
+  margin: 4px 0 6px;
+}
+.sl-k1 {
+  align-items: center;
+}
+.sl-pv {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--ln2);
+  border-radius: var(--r-row);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.sl-kn {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sl-kn b {
+  font-size: 14.5px;
+}
+.sl-mask {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.sl-key .sl-k2 {
+  padding-left: 48px;
+}

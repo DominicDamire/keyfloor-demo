@@ -54,6 +54,8 @@ a#tb-addkey {
 .tn-co-n {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  flex: 1 1 auto;
   min-width: 0;
 }
 .tn-co b {
@@ -63,7 +65,7 @@ a#tb-addkey {
   text-overflow: ellipsis;
 }
 .tn-co .sp {
-  flex: 1;
+  flex: 0 0 0;
 }
 .tn-co-m {
   display: inline-flex;
@@ -271,4 +273,135 @@ a#tb-addkey {
 .tn-mb small {
   font-size: 11.5px;
   color: var(--ink3);
+}
+
+/* restyle C (29.11): board Tenders.dc.html at 390 — page title, bordered cards, timer tag, budget foot */
+.tn-head {
+  align-items: flex-start;
+  margin: 2px 0 14px;
+}
+.tn-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.tn-head h1 {
+  margin: 0 0 4px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -.025em;
+  line-height: 1.1;
+}
+.tn-head p {
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.tn-head .tn-btn {
+  gap: 6px;
+  height: 40px;
+  margin-top: 4px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.tn-list {
+  gap: 12px;
+}
+.tn-card {
+  border: 1px solid var(--ln2);
+  border-radius: var(--r-card);
+  background: var(--sf);
+}
+.tn-co-n {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.tn-co b {
+  font-size: 14.5px;
+}
+.tn-tag {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--fill);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.tn-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-row);
+  background: var(--fill);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.tn-left svg {
+  color: var(--ink3);
+}
+.tn-soon {
+  background: var(--wnt);
+  color: var(--wn);
+}
+.tn-soon svg {
+  color: var(--wn);
+}
+.tn-card .tn-mt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+.tn-card .tn-mt .p2-m {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  gap: 8px;
+}
+.tn-card .tn-mt .lg {
+  width: 20px;
+  height: 20px;
+}
+.tn-card .tn-mt small {
+  font-size: 12.5px;
+  color: var(--ink3);
+}
+.tn-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ln);
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.tn-foot span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tn-foot svg {
+  color: var(--ink3);
+}
+.tn-foot b {
+  color: var(--ink);
+  font-weight: 650;
+}
+html:not([data-admin]) #view .card.tn-card {
+  margin-inline: 0;
+  border: 1px solid var(--ln2);
+  border-radius: var(--r-card);
+}
+/* header status may wrap to two lines so the company name keeps its width */
+.tn-co > .st {
+  flex: 0 1 auto;
+  max-width: 84px;
+  line-height: 1.2;
+  text-align: right;
+  white-space: normal;
 }
