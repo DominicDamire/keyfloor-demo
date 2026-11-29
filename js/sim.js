@@ -47,7 +47,9 @@ export function personas(s) {
   const sellers = s.users.filter((/** @type {any} */ u) =>
     u.is_seller && !u.banned && !PERSON.ids.includes(u.user_id)
   ).map((/** @type {any} */ u) => u.user_id);
-  const companies = s.users.filter((/** @type {any} */ u) => u.username === "kostya_t").map((
+  const companies = s.users.filter((/** @type {any} */ u) =>
+    ["kostya_t", "tim_white"].includes(u.username)
+  ).map((
     /** @type {any} */ u,
   ) => u.user_id);
   /** @type {{label:string, ids:(number|string)[]}[]} */

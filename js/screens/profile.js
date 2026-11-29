@@ -10,6 +10,12 @@ const ic = (/** @type {string} */ d) =>
   `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
 /** [href, label, icon path] — the 11 Профиль rows in ticket order. */
+/** 08a: admin_ops opens the admin screens from Профиль. */
+const ADMIN_ROW = [
+  "#/admin",
+  "Админка",
+  '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
+];
 const MENU = [
   [
     "#/wallet",
@@ -134,7 +140,7 @@ export function profile(view, s) {
       <div class="mic">Баланс · отладка до слайса 07</div>${debug}
     </div>
     <nav id="pf-menu" class="card pf-menu">${
-    MENU.map(([h, l, d]) =>
+    (admin ? [ADMIN_ROW, ...MENU] : MENU).map(([h, l, d]) =>
       `<a class="li" href="${h}"><span>${ic(d)}</span><b>${l}</b>${
         h === "#/notifications"
           ? `<small><span id="pf-unread" class="unread num"${

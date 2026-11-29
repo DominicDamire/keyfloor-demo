@@ -13,7 +13,7 @@ import * as disputes from "./disputes.js";
 import * as wallet from "./wallet.js";
 import * as admin from "./admin.js";
 
-/** @type {{onAdvance?: (s:any, from:number, to:number, ev:any)=>void}[]} */
+/** @type {{onAdvance?: (s:any, from:number, to:number, ev:any)=>void, [k: string]: unknown}[]} */
 export const RULES = [
   core,
   orders,

@@ -34,7 +34,8 @@ export const DEFAULT_SETTINGS = {
   auction_bid_step_pp: 1,
   auction_snipe_window_min: 1,
   auction_extend_min: 5,
-  sim: { tick_in_tokens: 100000, tick_out_tokens: 25000 },
+  // health_check_min: board value (5 мин); a core setting in PRD H, shown in admin only (CONTRACT GAP)
+  sim: { tick_in_tokens: 100000, tick_out_tokens: 25000, health_check_min: 5 },
 };
 
 /** Buyer pays V × p / 100. @param {number} v micro-USD @param {number} p % of price */
