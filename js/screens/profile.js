@@ -4,6 +4,7 @@ import { esc, money, shortDateTime } from "../fmt.js";
 import { PERSON } from "../sim.js";
 import { sellerOf } from "../rules/seller.js";
 import { isMerchant, isNewSeller } from "../rules/core.js";
+import { markRead } from "../api.js";
 
 const chev =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
@@ -267,11 +268,9 @@ export function company(view, s, ctx) {
   });
 }
 
-/** «Уведомления»: newest first; a tap marks read and follows href. @param {HTMLElement} view @param {any} s @param {any} ctx */
-export function notifications(view, s, ctx) {
-  const ids = myIds(s);
-  const list = s.notifications.filter((/** @type {any} */ n) => ids.includes(n.user_id))
-    .slice().reverse();
+/** «Уведомления»: newest first; a tap marks read and follows href. @param {HTMLElement} view @param {any} s */
+export function notifications(view, s) {
+  const list = s.notifications; // GET /notifications: the caller's feed, newest first
   view.innerHTML = list.length
     ? `<div class="card nf">${
       list.map((/** @type {any} */ n) =>
@@ -291,10 +290,7 @@ export function notifications(view, s, ctx) {
     e.preventDefault();
     const id = Number(a.dataset.id);
     const href = a.getAttribute("href") ?? "#/profile";
-    ctx.commit((/** @type {any} */ st) => {
-      const n = st.notifications.find((/** @type {any} */ x) => x.id === id);
-      if (n) n.read = true;
-    });
+    markRead(id);
     location.hash = href;
   });
 }

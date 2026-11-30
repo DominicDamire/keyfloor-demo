@@ -2,24 +2,13 @@
 // Кошелёк (Профиль → Кошелёк): flat balance card, history, top up, withdraw, «Выписка» PDF + CSV.
 // Sub-screens ride on the query: #/wallet?m=topup | withdraw | statement.
 import { dateTime, esc, money, shortDateTime } from "../fmt.js";
-import {
-  customPeriod,
-  KIND_LABEL,
-  monthPeriod,
-  NETWORKS,
-  requestWithdrawal,
-  statement,
-  statementCsv,
-  SUB_LABEL,
-  topup,
-  withdrawError,
-} from "../rules/wallet.js";
-import { bal } from "../ledger.js";
+import { KIND_LABEL, NETWORKS, SUB_LABEL } from "../rules/wallet.js";
 
 /** Last action's result line on the card screen. */
 let flash = "";
-/** The state that `flash` belongs to: the line shows only until the next commit. @type {any} */
-let flashFor = null;
+/** "next" after a write; then the balances the card first painted it with: the line shows
+ * until the money moves again (a commit may paint the card twice, so not keyed on `s`). */
+let flashFor = "";
 /** Statement period choice: this | last | custom, and the custom dates. */
 let per = "this";
 let from = "", to = "";
@@ -70,9 +59,11 @@ export function wallet(view, s, ctx) {
   }
   const uid = s.persona;
   const m = new URLSearchParams(location.hash.split("?")[1] ?? "").get("m");
-  if (m === "topup") return topupView(view, s, ctx, uid);
-  if (m === "withdraw") return withdrawView(view, s, ctx, uid);
-  if (m === "statement") return statementView(view, s, uid);
+  if (m === "topup") return topupView(view, s, ctx);
+  if (m === "withdraw") return withdrawView(view, s, ctx);
+  if (m === "statement") return statementView(view, s, ctx);
+  const key = s.persona + JSON.stringify(s.wallet);
+  if (flashFor === "next") flashFor = key;
 
   const b = s.wallet;
   const ws = s.withdrawals.filter((/** @type {any} */ w) => w.user_id === uid).slice().reverse();
@@ -148,8 +139,8 @@ export function wallet(view, s, ctx) {
     seller ? kv("wl-pend", "В холде", b.pending) + kv("wl-dep", "Залог", b.deposit) : ""
   }</dl>
     </div>
-    <p id="wl-flash" class="wl-flash" aria-live="polite"${flashFor === s.local ? "" : " hidden"}>${
-    flashFor === s.local ? esc(flash) : ""
+    <p id="wl-flash" class="wl-flash" aria-live="polite"${flashFor === key ? "" : " hidden"}>${
+    flashFor === key ? esc(flash) : ""
   }</p>
     ${
     ws.length
@@ -204,13 +195,29 @@ export function wallet(view, s, ctx) {
 /** @param {HTMLElement} view @param {string} sel */
 const q = (view, sel) => /** @type {HTMLInputElement} */ (view.querySelector(sel));
 
-/** @param {HTMLElement} view @param {any} s @param {any} ctx @param {number} uid */
-function topupView(view, s, ctx, uid) {
+/** A write from a form: the button waits, a refusal's text goes to `err`, success → card.
+ * @param {HTMLElement} view @param {any} ctx @param {string} btn @param {string} err
+ * @param {string} path @param {any} body @param {(r: any) => string} done → flash line */
+async function send(view, ctx, btn, err, path, body, done) {
+  const b = q(view, btn);
+  b.disabled = true;
+  try {
+    flash = done(await ctx.call("POST", path, body));
+    flashFor = "next";
+    location.replace("#/wallet");
+  } catch (e) {
+    q(view, err).textContent = /** @type {Error} */ (e).message;
+    b.disabled = false;
+  }
+}
+
+/** @param {HTMLElement} view @param {any} s @param {any} ctx */
+function topupView(view, s, ctx) {
   view.innerHTML = `
     <div class="card wl-f">
       <div class="wl-l">Пополнение USDT</div>
       <p class="co-note">Доступно <b id="tp-av" class="num nw">${
-    money(bal(s, `user:${uid}:available`))
+    money(s.wallet.available)
   }</b>. Тестовые деньги приходят сразу.</p>
       <label class="co-l" for="tp-v">Сумма, $</label>
       <input id="tp-v" class="inp num" inputmode="decimal" autocomplete="off" placeholder="0.00">
@@ -222,25 +229,27 @@ function topupView(view, s, ctx, uid) {
   q(view, "#tp-v").addEventListener("input", () => q(view, "#tp-err").textContent = "");
   q(view, "#tp-go").addEventListener("click", () => {
     const v = parse(q(view, "#tp-v").value);
-    if (!(v > 0)) {
-      q(view, "#tp-err").textContent = "Введите сумму больше $0";
-      return;
-    }
-    ctx.commit((/** @type {any} */ st) => topup(flashFor = st, uid, v));
-    flash = `Пополнено на ${money(v)}`;
-    location.replace("#/wallet");
+    // not a number → 0: the refusal text is the server's («Введите сумму больше $0»)
+    const amount = Number.isNaN(v) ? 0 : v;
+    send(
+      view,
+      ctx,
+      "#tp-go",
+      "#tp-err",
+      "/topup",
+      { amount },
+      () => `Пополнено на ${money(amount)}`,
+    );
   });
 }
 
-/** @param {HTMLElement} view @param {any} s @param {any} ctx @param {number} uid */
-function withdrawView(view, s, ctx, uid) {
+/** @param {HTMLElement} view @param {any} s @param {any} ctx */
+function withdrawView(view, s, ctx) {
   const st = s.settings;
   view.innerHTML = `
     <div class="card wl-f">
       <div class="wl-l">Вывод USDT</div>
-      <p class="co-note">Доступно <b id="wd-av" class="num nw">${
-    money(bal(s, `user:${uid}:available`))
-  }</b></p>
+      <p class="co-note">Доступно <b id="wd-av" class="num nw">${money(s.wallet.available)}</b></p>
       <label class="co-l" for="wd-net">Сеть</label>
       <select id="wd-net" class="inp">${
     NETWORKS.map((n) => `<option>${n}</option>`).join("")
@@ -260,35 +269,54 @@ function withdrawView(view, s, ctx, uid) {
     </div>`;
   q(view, "#wd-go").addEventListener("click", () => {
     const v = parse(q(view, "#wd-v").value);
-    const addr = q(view, "#wd-addr").value;
-    const net = q(view, "#wd-net").value;
-    const err = withdrawError(s, uid, Number.isNaN(v) ? 0 : v, addr);
-    if (err) {
-      q(view, "#wd-err").textContent = err;
-      return;
-    }
-    const w = ctx.commit((/** @type {any} */ x) =>
-      requestWithdrawal(flashFor = x, uid, v, net, addr)
+    const body = {
+      amount: Number.isNaN(v) ? 0 : v,
+      network: q(view, "#wd-net").value,
+      address: q(view, "#wd-addr").value,
+    };
+    send(
+      view,
+      ctx,
+      "#wd-go",
+      "#wd-err",
+      "/withdrawals",
+      body,
+      (w) =>
+        w.auto
+          ? `Вывод ${money(w.amount_usd)} отправлен автоматически`
+          : `Вывод ${money(w.amount_usd)} ждёт ручной проверки`,
     );
-    flash = w.auto
-      ? `Вывод ${money(v)} отправлен автоматически`
-      : `Вывод ${money(v)} ждёт ручной проверки`;
-    location.replace("#/wallet");
   });
 }
 
-/** @param {HTMLElement} view @param {any} s @param {number} uid */
-function statementView(view, s, uid) {
+/** Latest statement request: an older reply never paints over a newer one. */
+let stReq = 0;
+
+/** GET /statement for the chosen period, then paint. @param {HTMLElement} view @param {any} s @param {any} ctx */
+function statementView(view, s, ctx) {
   const today = new Date(Date.parse(s.now) + 3 * 3600e3).toISOString().slice(0, 10);
   from ||= today.slice(0, 8) + "01";
   to ||= today;
-  let st = null, err = "";
-  try {
-    const p = per === "custom" ? customPeriod(from, to) : monthPeriod(s, per === "last" ? -1 : 0);
-    st = statement(s, uid, p);
-  } catch (e) {
-    err = /** @type {Error} */ (e).message;
-  }
+  // CONTRACT GAP: GET /statement?shift=0|-1 answers 422 (a Literal[0, -1] query param never
+  // matches the string "0"), so this / last month go as from/to: the MSK month of s.now.
+  const d = new Date(Date.parse(s.now) + 3 * 3600e3);
+  const mo = d.getUTCMonth() + (per === "last" ? -1 : 0);
+  const ymd = (/** @type {number} */ day) =>
+    new Date(Date.UTC(d.getUTCFullYear(), mo + (day ? 0 : 1), day)).toISOString().slice(0, 10);
+  const qs = "/statement?" +
+    new URLSearchParams(per === "custom" ? { from, to } : { from: ymd(1), to: ymd(0) });
+  const my = ++stReq;
+  ctx.call("GET", qs).then(
+    (/** @type {any} */ st) => paintStatement(view, s, ctx, my, qs, st, ""),
+    (/** @type {Error} */ e) => paintStatement(view, s, ctx, my, qs, null, e.message),
+  );
+}
+
+/** @param {HTMLElement} view @param {any} s @param {any} ctx @param {number} my
+ * @param {string} qs @param {any} st @param {string} err */
+function paintStatement(view, s, ctx, my, qs, st, err) {
+  if (my !== stReq || !/[?&]m=statement/.test(location.hash)) return;
+  const today = new Date(Date.parse(s.now) + 3 * 3600e3).toISOString().slice(0, 10);
   const last = st ? dateTime(new Date(Date.parse(st.to) - 1).toISOString()).split(",")[0] : "";
   view.innerHTML = `
     <div class="wl-seg p2-seg" role="tablist">${
@@ -318,7 +346,7 @@ function statementView(view, s, uid) {
         <div><dt>Операций</dt><dd id="st-n" class="num nw">${st.rows.length}</dd></div>
       </dl>
       <table id="st-sum" class="wl-t"><thead><tr><th>Счёт</th><th>Начало</th><th>Конец</th></tr></thead><tbody>${
-        st.summary.map((x) =>
+        st.summary.map((/** @type {any} */ x) =>
           `<tr data-k="${x.key}"><td>${x.label}</td><td class="num nw">${
             money(x.open)
           }</td><td class="num nw">${money(x.close)}</td></tr>`
@@ -336,13 +364,13 @@ function statementView(view, s, uid) {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b) return;
     per = b.dataset.p ?? "this";
-    statementView(view, s, uid);
+    statementView(view, s, ctx);
   });
   for (const id of ["#st-from", "#st-to"]) {
     view.querySelector(id)?.addEventListener("change", () => {
       from = q(view, "#st-from").value;
       to = q(view, "#st-to").value;
-      statementView(view, s, uid);
+      statementView(view, s, ctx);
     });
   }
   if (!st) return;
@@ -352,8 +380,15 @@ function statementView(view, s, uid) {
   }`;
   const out = st;
   q(view, "#st-csv").addEventListener("click", async () => {
-    const { download } = await import("./pdf.js");
-    download("﻿" + statementCsv(out), name + ".csv", "text/csv;charset=utf-8");
+    try {
+      const [{ download }, csv] = await Promise.all([
+        import("./pdf.js"),
+        ctx.call("GET", qs + "&csv=1"),
+      ]);
+      download("﻿" + csv, name + ".csv", "text/csv;charset=utf-8");
+    } catch (e) {
+      q(view, "#st-err").textContent = /** @type {Error} */ (e).message;
+    }
   });
   q(view, "#st-pdf").addEventListener("click", async () => {
     const btn = q(view, "#st-pdf");

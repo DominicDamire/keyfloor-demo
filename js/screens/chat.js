@@ -2,13 +2,7 @@
 // Order chat (#/chat?order=KP-…): system lines, masked text, images, «Открыть спор» for the
 // buyer, the dispute notice; admin sees the original with masked parts highlighted (in a dispute).
 import { esc, money, shortDateTime } from "../fmt.js";
-import {
-  attachError,
-  openDispute,
-  openDisputeOf,
-  sendMessage,
-  view as chatView,
-} from "../rules/disputes.js";
+import { attachError } from "../rules/disputes.js";
 import { shopName, usd } from "../rules/orders.js";
 import { statusWord } from "./p2p.js";
 
@@ -41,12 +35,13 @@ function line(m, role) {
 /** @param {HTMLElement} view @param {any} s @param {any} ctx */
 export function chat(view, s, ctx) {
   const id = new URLSearchParams(location.hash.split("?")[1] ?? "").get("order") ?? "";
-  const v = chatView(s, s.persona, id);
-  if (!v.o) {
+  // GET /orders/{id} and GET /orders/{id}/chat → {role, msgs}: a 404 (not a party) comes as null
+  const v = s.chat;
+  if (!s.order) {
     view.innerHTML = `<div class="stub"><p>Заказ не найден.</p></div>`;
     return;
   }
-  if (v.role === "none") {
+  if (!v) {
     view.innerHTML = `<div class="stub"><b>Чат закрыт</b><p>${
       s.persona === "admin_ops"
         ? "Модератор видит чат заказа только в споре."
@@ -54,7 +49,8 @@ export function chat(view, s, ctx) {
     }</p></div>`;
     return;
   }
-  const o = v.o, d = openDisputeOf(s, id);
+  const o = s.order;
+  const d = s.disputes?.find((/** @type {any} */ x) => x.order_id === id && x.status === "open");
   const shop = esc(shopName(s.users.find((/** @type {any} */ u) => u.user_id === o.seller_id)));
   const buyer = s.users.find((/** @type {any} */ u) => u.user_id === o.buyer_id);
   const other = { buyer: shop, seller: "Покупатель", admin: `${shop} → @${esc(buyer.username)}` }[
@@ -91,7 +87,7 @@ export function chat(view, s, ctx) {
       : ""
   }
     <div class="ch-log" id="ch-log" role="log" aria-label="Чат заказа">${
-    v.msgs.map((m) => line(m, v.role)).join("")
+    v.msgs.map((/** @type {any} */ m) => line(m, v.role)).join("")
   }</div>
     ${
     party
@@ -113,18 +109,24 @@ export function chat(view, s, ctx) {
     e.textContent = t;
     e.hidden = false;
   };
-  /** @param {(st:any)=>void} fn @param {string} sel */
-  const run = (fn, sel) => {
+  const path = `/orders/${encodeURIComponent(id)}`;
+  let busy = false;
+  /** One write, then the screen re-reads. @param {string} p @param {any} body @param {string} sel */
+  const run = async (p, body, sel) => {
+    if (busy) return; // one write at a time: a double tap must not post twice
+    busy = true;
     try {
-      ctx.commit(fn);
+      await ctx.call("POST", path + p, body);
+      ctx.render();
     } catch (e) {
+      busy = false;
       err(sel, /** @type {Error} */ (e).message);
     }
   };
   view.querySelector("#ch-form")?.addEventListener("submit", (e) => {
     e.preventDefault();
     const text = /** @type {HTMLInputElement} */ (view.querySelector("#ch-text")).value;
-    run((st) => sendMessage(st, st.persona, id, { text }), "#ch-err");
+    run("/chat", { text }, "#ch-err");
   });
   view.querySelector("#ch-file")?.addEventListener("change", (e) => {
     const f = /** @type {HTMLInputElement} */ (e.target).files?.[0];
@@ -132,12 +134,11 @@ export function chat(view, s, ctx) {
     const bad = attachError(f);
     if (bad) return err("#ch-err", bad);
     const r = new FileReader();
-    r.onload = () =>
-      run((st) => sendMessage(st, st.persona, id, { image: String(r.result) }), "#ch-err");
+    r.onload = () => run("/chat", { image: String(r.result) }, "#ch-err");
     r.readAsDataURL(f);
   });
   view.querySelector("#ch-dp-send")?.addEventListener("click", () => {
     const note = /** @type {HTMLTextAreaElement} */ (view.querySelector("#ch-note")).value;
-    run((st) => openDispute(st, st.persona, id, note), "#ch-dp-err");
+    run("/dispute", { note }, "#ch-dp-err");
   });
 }

@@ -89,7 +89,10 @@ export async function call(method, path, body) {
     } catch {
       throw new ApiError(0, "Нет связи с сервером. Проверьте интернет и повторите");
     }
-    const b = await r.json().catch(() => null);
+    // JSON replies; /statement?csv=1 answers text/csv
+    const b = /json/.test(r.headers.get("content-type") ?? "")
+      ? await r.json().catch(() => null)
+      : await r.text();
     if (r.ok) {
       if (path === "/login") {
         tryStore(() => sessionStorage.setItem(SESSION_KEY, b.session));
@@ -108,6 +111,22 @@ export async function call(method, path, body) {
       typeof b?.detail === "string" ? b.detail : "",
     );
   }
+}
+
+// CONTRACT GAP 7: the core has no mark-read write (GET /notifications only), so in API mode the
+// read flags live in this tab (sessionStorage, per persona); local mode keeps them in the store.
+const readKey = () => "keyfloor.read." + (tryStore(() => sessionStorage.getItem(PERSONA_KEY)) ?? 1);
+/** @returns {number[]} */
+const readIds = () => tryStore(() => JSON.parse(sessionStorage.getItem(readKey()) ?? "[]")) ?? [];
+
+/** Mark a notification read in either mode. @param {number} id */
+export function markRead(id) {
+  if (mode === "local") {
+    store.commit((s) => {
+      const n = s.notifications.find((/** @type {any} */ x) => x.id === id);
+      if (n) n.read = true;
+    });
+  } else tryStore(() => sessionStorage.setItem(readKey(), JSON.stringify([...readIds(), id])));
 }
 
 /** ":id" in a path → the hash param of that name ("#/order?id=KP-1"). @param {string} path */
@@ -135,7 +154,10 @@ export async function snapshot(reads) {
     return p
       ? call("GET", p).catch((
         e,
-      ) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e)))
+      ) => (e instanceof ApiError && (e.status === 404 || e.status === 403) // 403: admin_ops on /cabinet
+        ? null
+        : Promise.reject(e))
+      )
       : null;
   }));
   /** @type {any} */
@@ -154,6 +176,13 @@ export async function snapshot(reads) {
     // CONTRACT GAP: withdrawals list for Кошелёк — the core has POST /withdrawals only
     withdrawals: [],
   };
+  if (mode === "api" && Array.isArray(s.notifications)) {
+    const seen = readIds();
+    s.notifications = s.notifications.map((/** @type {any} */ n) => ({
+      ...n,
+      read: n.read || seen.includes(n.id),
+    }));
+  }
   s.local = local; // the store state this view was cut from (flash lines key on it)
   s.persona = out.me?.user_id ?? local.persona;
   s.mode = mode;

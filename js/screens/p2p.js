@@ -515,8 +515,23 @@ function paidScreen(view, s, id) {
 }
 
 // ---- order detail ----
-/** @param {HTMLElement} view @param {any} s */
-export function order(view, s) {
+/** Slice 4: the order's latest dispute from GET /disputes?status=all («Спор» row, none = no row).
+ * @param {any} s @param {string} id */
+function disputeRow(s, id) {
+  const d = (s.disputes ?? []).filter((/** @type {any} */ x) => x.order_id === id).at(-1);
+  if (!d) return "";
+  const word = {
+    open: "Открыт · решает модератор",
+    buyer_won: "Решён в пользу покупателя",
+    seller_won: "Решён в пользу продавца",
+  }[/** @type {"open"} */ (d.status)] ?? esc(d.status);
+  return `<div><dt>Спор</dt><dd class="nw" id="ord-dispute" data-status="${
+    esc(d.status)
+  }">${word}</dd></div>`;
+}
+
+/** @param {HTMLElement} view @param {any} s @param {any} ctx */
+export function order(view, s, ctx) {
   reveal = null;
   const id = params().get("id") ?? "";
   const o = s.order;
@@ -568,7 +583,7 @@ export function order(view, s) {
       <div><dt>Залог продавца</dt><dd class="num nw">${money(o.deposit_usd)}</dd></div>
       <div><dt>${o.closed_at ? "Закрыт" : "Действует до"}</dt><dd class="num nw" id="ord-end">${
     dateTime(o.closed_at ?? o.expires_at)
-  }</dd></div>
+  }</dd></div>${disputeRow(s, id)}
     </dl>
     <div class="p2-acts">
       <button id="ord-pdf" class="btn p2-ghost" type="button"${
@@ -596,8 +611,15 @@ export function order(view, s) {
   }`;
   // 07: «Чек (PDF)» on a finished order
   view.querySelector("#ord-pdf")?.addEventListener("click", async () => {
-    const pdf = await import("./pdf.js");
-    pdf.download(await pdf.receiptPdf(s, id), `keyfloor-receipt-${id}.pdf`, "application/pdf");
+    try {
+      const [pdf, r] = await Promise.all([
+        import("./pdf.js"),
+        ctx.call("GET", "/receipt/" + encodeURIComponent(id)),
+      ]);
+      pdf.download(await pdf.receiptPdf(r), `keyfloor-receipt-${id}.pdf`, "application/pdf");
+    } catch (e) {
+      alert(/** @type {Error} */ (e).message); // ponytail: no error slot on this card
+    }
   });
 }
 

@@ -2,7 +2,7 @@
 // Real Cyrillic PDFs: «Выписка» and «Чек (PDF)». pdf-lib + fontkit + Inter are vendored in
 // app/vendor/ and loaded by a script tag on the first PDF. Every page carries the stamp.
 import { dateTime, money } from "../fmt.js";
-import { receipt, STAMP } from "../rules/wallet.js";
+import { STAMP } from "../rules/wallet.js";
 
 /** @type {Promise<any>|null} */
 let libs = null;
@@ -216,10 +216,8 @@ export function statementPdf(st) {
   });
 }
 
-/** «Чек (PDF)» for a finished order. @param {any} s @param {string} id */
-export function receiptPdf(s, id) {
-  const r = receipt(s, id);
-  if (!r) return Promise.reject(new Error("Чек есть только у завершённого заказа"));
+/** «Чек (PDF)» from the GET /receipt/{id} reply. @param {any} r */
+export function receiptPdf(r) {
   const o = r.order;
   return build(`Чек ${o.id}`, (w) => {
     const L = M, V = M + 150;

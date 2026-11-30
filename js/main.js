@@ -29,29 +29,41 @@ export const ROUTES = {
     history: "/history",
     orders: "/orders",
   }],
-  "#/orders": ["p2p", "orders", "Мои заказы"],
+  "#/orders": ["p2p", "orders", "Мои заказы", false, { orders: "/orders" }],
   "#/buy": ["p2p", "buy", "Покупка", false, {
     sell_ads: "/sell_ads",
     wallet: "/wallet",
     order: "/orders/:paid",
   }],
-  "#/order": ["p2p", "order", "Заказ", false, { order: "/orders/:id" }],
+  "#/order": ["p2p", "order", "Заказ", false, {
+    order: "/orders/:id",
+    disputes: "/disputes?status=all", // slice 4: the «Спор» row
+  }],
   "#/buyads": ["buyads", "buyads", "Объявления на покупку"],
   "#/sell": ["buyads", "sellTo", "Продать"],
   "#/buyad-new": ["buyads", "post", "Объявление на покупку"],
-  "#/my-ads": ["seller", "myAds", "Мои объявления"],
-  "#/seller": ["seller", "cabinet", "Кабинет продавца"],
+  "#/my-ads": ["seller", "myAds", "Мои объявления", false, { cabinet: "/cabinet" }],
+  "#/seller": ["seller", "cabinet", "Кабинет продавца", false, {
+    cabinet: "/cabinet",
+    keys: "/keys",
+  }],
   "#/my-tenders": ["tenders", "mine", "Мои тендеры и ставки"],
   "#/tender": ["tenders", "detail", "Тендер"],
   "#/tender/new": ["tenders", "create", "Новый тендер"],
   "#/tender/bid": ["tenders", "bid", "Ставка"],
   "#/company": ["profile", "company", "Компания"],
   "#/badges": ["profile", "badges", "Бейджи"],
-  "#/check": ["seller", "checkKey", "Проверить ключ"],
-  "#/notifications": ["profile", "notifications", "Уведомления"],
+  "#/check": ["seller", "checkKey", "Проверить ключ", false, {}],
+  "#/notifications": ["profile", "notifications", "Уведомления", false, {
+    notifications: "/notifications",
+  }],
   "#/settings": ["profile", "settings", "Настройки"],
   "#/support": ["profile", "support", "Поддержка"],
-  "#/chat": ["chat", "chat", "Чат"],
+  "#/chat": ["chat", "chat", "Чат", false, {
+    order: "/orders/:order",
+    chat: "/orders/:order/chat",
+    disputes: "/disputes",
+  }],
   "#/admin": ["admin-settings", "adminSettings", "Настройки площадки"],
   "#/admin/ops": ["admin-ops", "adminOps", "Операции"],
   "#/lot": ["auction", "lot", "Лот"],
@@ -121,9 +133,7 @@ async function render() {
   const [mod, exp, title, root, reads] = ROUTES[hash];
   const my = ++token;
   if (kf.route !== hash) $("view").replaceChildren(); // drop the old screen while the module loads
-  // slice 1 on the core: Кошелёк card only; top up / withdraw / statement are slice 2
-  const later = api.mode === "api" &&
-    (!reads || (hash === "#/wallet" && /[?&]m=/.test(location.hash)));
+  const later = api.mode === "api" && !reads;
   /** @type {any} */
   let s;
   try {
@@ -178,7 +188,8 @@ async function render() {
       esc(title)
     }</b><p>Админка площадки живёт в ядре.</p><a class="btn" href="/admin/market">Открыть админку</a></div>`;
   } else if (typeof fn === "function" && !later) {
-    fn(view, s, { commit: store.commit, call: api.call, back, banned: !!u?.banned });
+    // render: re-read the route after a write (API mode has no store.commit to trigger it)
+    fn(view, s, { commit: store.commit, call: api.call, render, back, banned: !!u?.banned });
   } else {
     view.innerHTML = `<div class="stub"><b>${esc(title)}</b><p>Скоро.</p>${
       STUB_HINT[hash] ? `<p>${esc(STUB_HINT[hash])}</p>` : ""

@@ -1,21 +1,11 @@
 // @ts-check
 // Кабинет продавца (AC 16–19), Мои объявления · продажа (AC 17), «Проверить ключ» (AC 54).
 // Seller keys are only ever shown as ••••last4; a pasted plaintext never reaches state.
-import { esc, maskKey, money, shortDateTime } from "../fmt.js";
-import { check } from "../rules/gateway.js";
+// Data: GET /cabinet, /keys; writes POST /keys, /keys/{id}/revoke, /sell_ads, PATCH /sell_ads/{id},
+// POST /sell_ads/{id}/on, /passport (core market API, or local-api.js on Pages).
+import { dateTime, esc, maskKey, money, shortDateTime } from "../fmt.js";
 import { ctaLabel, isNewSeller } from "../rules/core.js";
 import { usd } from "../rules/orders.js";
-import {
-  addKey,
-  cabinet as cab,
-  keyWord,
-  passport,
-  revokeKey,
-  saveAd,
-  sellerOf,
-  setAdOn,
-} from "../rules/seller.js";
-import { myIds } from "./profile.js";
 import { av } from "./p2p.js";
 
 const M = 1e6;
@@ -42,6 +32,7 @@ const ui = {
   /** @type {Record<number, string>} */ adErr: {},
   kcInput: "",
   /** @type {any} */ kc: null,
+  /** @type {{persona:any, at:number}[]} */ kcAt: [],
 };
 
 /** @param {any} s @param {number} id */
@@ -55,11 +46,17 @@ const KCLS = /** @type {Record<string, string>} */ ({
   Проверяется: "st-ac",
 });
 
-/** The seller behind the persona, or null (buyers, company, admin). @param {any} s */
+/** The cabinet owner if a seller, else null (buyers, company, admin). The core sells as the
+ * caller itself; local /cabinet names its owner (persona 1 → kirill_tokens). @param {any} s */
 function seller(s) {
-  const u = s.persona === "admin_ops" ? null : userOf(s, sellerOf(s));
+  const u = s.cabinet ? userOf(s, s.cabinet.user_id ?? s.persona) : null;
   return u?.is_seller ? u : null;
 }
+/** Bucket day: the core sends the MSK date "2026-11-30", local rules "30 ноя". @param {string} d */
+const dayLabel = (d) =>
+  /^\d{4}-\d\d-\d\d$/.test(d)
+    ? dateTime(d + "T12:00:00+03:00").split(" ").slice(0, 2).join(" ")
+    : d;
 const notSeller =
   `<div class="stub"><b>Только для продавцов</b><p>Войдите как продавец через «Войти как».</p></div>`;
 
@@ -77,12 +74,12 @@ export function cabinet(view, s, ctx) {
       adErr: {},
     });
   }
-  const c = cab(s, u.user_id);
+  const c = s.cabinet;
   const max = s.settings.max_orders_per_key;
   const provs = [...new Set(s.models.map((/** @type {any} */ m) => m.provider))];
   const km = ui.keyMsg;
-  const keys = c.keys.map((/** @type {any} */ k) => {
-    const w = keyWord(k);
+  const keys = s.keys.map((/** @type {any} */ k) => {
+    const w = k.word;
     const meta = [k.provider, k.tier, k.rpm_limit ? `${k.rpm_limit} RPM` : null].filter(Boolean)
       .join(" · ");
     const conf = ui.confirm === k.id
@@ -137,9 +134,9 @@ export function cabinet(view, s, ctx) {
     }</div>`
     : "";
   const bucket = c.buckets.map((/** @type {any} */ b) =>
-    `<div class="sl-b" data-day="${esc(b.day)}"><dt>${esc(b.day)}</dt><dd class="num">${
-      money(b.amount)
-    }</dd></div>`
+    `<div class="sl-b" data-day="${esc(dayLabel(b.day))}"><dt>${
+      esc(dayLabel(b.day))
+    }</dt><dd class="num">${money(b.amount)}</dd></div>`
   ).join("");
   const pays = c.payouts.length
     ? c.payouts.map((/** @type {any} */ p) =>
@@ -153,7 +150,7 @@ export function cabinet(view, s, ctx) {
   const used = c.limit ? Math.min(100, Math.round(c.in_ads / c.limit * 100)) : 0;
 
   const st = s.settings;
-  const k0 = c.keys.find((/** @type {any} */ k) => k.status !== "revoked");
+  const k0 = s.keys.find((/** @type {any} */ k) => k.status !== "revoked");
   const k0meta = k0
     ? [k0.provider, k0.tier, k0.rpm_limit ? `${k0.rpm_limit.toLocaleString("ru-RU")} RPM` : null]
       .filter(Boolean).join(" · ")
@@ -226,9 +223,11 @@ export function cabinet(view, s, ctx) {
 
   const root = /** @type {HTMLElement} */ (view.querySelector("#sl"));
   const again = () => cabinet(view, s, ctx);
+  let busy = false;
   root.addEventListener("click", async (e) => {
     const t = /** @type {HTMLElement} */ (e.target);
     const rv = t.closest("[data-revoke]"), yes = t.closest("[data-rv-yes]");
+    if (busy) return; // one write at a time: a double tap must not post twice
     if (t.closest("#sl-add-open")) {
       ui.adding = true;
       ui.keyMsg = null;
@@ -239,44 +238,42 @@ export function cabinet(view, s, ctx) {
       again();
     } else if (rv || yes) {
       const id = Number(/** @type {HTMLElement} */ (rv ?? yes).dataset[rv ? "revoke" : "rvYes"]);
+      busy = true;
+      ui.confirm = null;
       try {
-        ui.confirm = null;
-        ctx.commit((/** @type {any} */ st) => revokeKey(st, u.user_id, id, !!yes));
+        await ctx.call("POST", `/keys/${id}/revoke`, { sure: !!yes });
       } catch (err) {
         const m = String(/** @type {Error} */ (err).message);
-        if (!m.startsWith("confirm:")) throw err;
-        ui.confirm = id;
-        again();
+        if (m.startsWith("confirm:")) ui.confirm = id;
+        else ui.keyMsg = { status: 0, message: m };
       }
+      ctx.render();
     } else if (t.closest("#sl-k-add")) {
       if (!s.settings.market_open || ctx.banned) return;
       const val = /** @type {HTMLInputElement} */ (view.querySelector("#sl-k-val"));
       const raw = val.value;
-      val.value = "";
+      val.value = ""; // the plaintext leaves the DOM before the call; only ••••last4 comes back
       if (!raw.trim()) return;
-      const meta = {
-        provider: /** @type {HTMLSelectElement} */ (view.querySelector("#sl-k-prov")).value,
-        label: /** @type {HTMLInputElement} */ (view.querySelector("#sl-k-label")).value,
-      };
-      await addKey(
-        (fn) =>
-          ctx.commit((/** @type {any} */ st) => {
-            const r = fn(st);
-            ui.keyMsg = r;
-            if (r.status === 201) ui.adding = false;
-            return r;
-          }),
-        u.user_id,
-        raw,
-        meta,
-      );
+      busy = true;
+      try {
+        const r = await ctx.call("POST", "/keys", {
+          key: raw,
+          provider: /** @type {HTMLSelectElement} */ (view.querySelector("#sl-k-prov")).value,
+          label: /** @type {HTMLInputElement} */ (view.querySelector("#sl-k-label")).value,
+        });
+        ui.keyMsg = { status: 201, key: r.key };
+        ui.adding = false;
+      } catch (err) {
+        ui.keyMsg = { status: 0, message: /** @type {Error} */ (err).message };
+      }
+      ctx.render();
     }
   });
 }
 
 /** @param {any} s @param {any} a */
 function adRow(s, a) {
-  const k = s.seller_keys.find((/** @type {any} */ x) => x.id === a.seller_key_id);
+  const k = s.cabinet.keys.find((/** @type {any} */ x) => x.id === a.seller_key_id);
   const err = ui.adErr[a.id];
   return `<div class="card sl-ad${a.on ? "" : " off"}" data-id="${a.id}">
     <div class="sl-k1"><b class="disp num">${a.pct ?? "—"}%</b><span class="sl-ms">${
@@ -294,12 +291,10 @@ function adRow(s, a) {
   </div>`;
 }
 
-/** @param {any} s @param {number} uid */
-function adForm(s, uid) {
+/** @param {any} s */
+function adForm(s) {
   const f = ui.form;
-  const keys = s.seller_keys.filter((/** @type {any} */ k) =>
-    k.user_id === uid && k.status !== "revoked"
-  );
+  const keys = s.cabinet.keys.filter((/** @type {any} */ k) => k.status !== "revoked");
   const key = keys.find((/** @type {any} */ k) => k.id === f.seller_key_id) ?? keys[0];
   const ms = s.models.filter((/** @type {any} */ m) => m.provider === key?.provider);
   const num = (/** @type {string} */ id, /** @type {string} */ l, /** @type {any} */ v) =>
@@ -348,8 +343,8 @@ export function myAds(view, s, ctx) {
       adErr: {},
     });
   }
-  const c = cab(s, u.user_id);
-  const ads = s.sell_ads.filter((/** @type {any} */ a) => a.user_id === u.user_id);
+  const c = s.cabinet;
+  const ads = c.ads;
   view.innerHTML = `<div class="sl" id="ads">
     <div class="p2-seg"><button class="on" type="button" aria-pressed="true">Продажа</button><button type="button" data-buy>Покупка</button></div>
     <div class="card sl-c"><div class="p2-3"><span><small>Лимит</small><b id="ad-lim" class="num nw">${
@@ -359,7 +354,7 @@ export function myAds(view, s, ctx) {
   }</b></span><span><small>Свободно</small><b id="ad-free" class="num nw">${
     usd(c.limit_free)
   }</b></span></div></div>
-    ${ui.form ? adForm(s, u.user_id) : ""}
+    ${ui.form ? adForm(s) : ""}
     <div id="ad-list">${
     ads.length
       ? ads.map((/** @type {any} */ a) => adRow(s, a)).join("")
@@ -396,20 +391,23 @@ export function myAds(view, s, ctx) {
     ui.form.models = [];
     again();
   });
-  root.addEventListener("click", (e) => {
+  let busy = false;
+  root.addEventListener("click", async (e) => {
     const t = /** @type {HTMLElement} */ (e.target);
     const tg = t.closest("[data-toggle]"), ed = t.closest("[data-edit]");
+    if (busy) return; // one write at a time: a double tap must not post twice
     if (t.closest("[data-buy]")) location.hash = "#/buyads";
     else if (tg) {
       const id = Number(/** @type {HTMLElement} */ (tg).dataset.toggle);
       const ad = ads.find((/** @type {any} */ a) => a.id === id);
+      busy = true;
+      delete ui.adErr[id];
       try {
-        delete ui.adErr[id];
-        ctx.commit((/** @type {any} */ st) => setAdOn(st, u.user_id, id, !ad.on));
+        await ctx.call("POST", `/sell_ads/${id}/on`, { on: !ad.on });
       } catch (err) {
         ui.adErr[id] = /** @type {Error} */ (err).message;
-        again();
       }
+      ctx.render();
     } else if (ed || t.closest("#ad-new")) {
       const a = ed
         ? ads.find((/** @type {any} */ x) =>
@@ -435,21 +433,25 @@ export function myAds(view, s, ctx) {
     } else if (t.closest("#af-save")) {
       draft();
       const f = ui.form;
-      const m = (/** @type {string} */ v) => v === "" ? NaN : Math.round(Number(v) * M);
+      // "" → null: the server answers what is missing (never a client pre-check)
+      const m = (/** @type {string} */ v) => v === "" ? null : Math.round(Number(v) * M);
+      const body = {
+        models: f.models,
+        pct: Number(f.pct),
+        volume_usd: m(f.volume),
+        min_usd: m(f.min),
+        max_usd: m(f.max),
+        seller_key_id: f.seller_key_id,
+      };
+      busy = true;
       try {
-        ctx.commit((/** @type {any} */ st) => {
-          saveAd(st, u.user_id, {
-            id: f.id ?? undefined,
-            seller_key_id: f.seller_key_id,
-            models: f.models,
-            pct: Number(f.pct),
-            volume_usd: m(f.volume),
-            min_usd: m(f.min),
-            max_usd: m(f.max),
-          });
-          ui.form = null;
-        });
+        await (f.id
+          ? ctx.call("PATCH", `/sell_ads/${f.id}`, body)
+          : ctx.call("POST", "/sell_ads", body));
+        ui.form = null;
+        ctx.render();
       } catch (err) {
+        busy = false;
         ui.form = f;
         const box = /** @type {HTMLElement} */ (view.querySelector("#af-err"));
         box.textContent = /** @type {Error} */ (err).message;
@@ -473,10 +475,14 @@ export function checkKey(view, s, ctx) {
   const me = s.persona;
   if (ui.kc && ui.kc.persona !== me) ui.kc = null;
   const min = Date.parse(s.now) - 60e3;
-  const used =
-    s.check_log.filter((/** @type {any} */ c) => c.user_id === me && Date.parse(c.at) > min).length;
+  // CONTRACT GAP: the core counts checks per minute but no reply carries the count;
+  // without the local check_log the screen counts this tab's own checks
+  const used = s.check_log
+    ? s.check_log.filter((/** @type {any} */ c) => c.user_id === me && Date.parse(c.at) > min)
+      .length
+    : ui.kcAt.filter((x) => x.persona === me && x.at > Date.now() - 60e3).length;
   const r = ui.kc;
-  const err = r && KC_ERR[r.status];
+  const err = r && r.status !== 200 && (KC_ERR[r.status] ?? [esc(r.message), ""]);
   const p = r?.pass;
   const row = (/** @type {string} */ l, /** @type {string} */ id, /** @type {string} */ v) =>
     `<div><dt>${l}</dt><dd id="${id}" class="num">${v}</dd></div>`;
@@ -516,18 +522,21 @@ export function checkKey(view, s, ctx) {
   }
   </div>`;
   const inp = /** @type {HTMLInputElement} */ (view.querySelector("#kc-in"));
-  const run = () => {
+  let busy = false;
+  const run = async () => {
     const t = inp.value.trim();
     ui.kcInput = t;
-    if (!t) return;
-    ctx.commit((/** @type {any} */ st) => {
-      const res = check(st, t, me);
-      ui.kc = {
-        persona: me,
-        status: res.status,
-        pass: res.status === 200 ? passport(st, t, res.body.result, myIds(st)) : null,
-      };
-    });
+    if (!t || busy) return;
+    busy = true;
+    ui.kcAt.push({ persona: me, at: Date.now() });
+    try {
+      const res = await ctx.call("POST", "/passport", { token: t });
+      ui.kc = { persona: me, status: 200, pass: res.passport };
+    } catch (e) {
+      const x = /** @type {any} */ (e);
+      ui.kc = { persona: me, status: x.status, message: x.message, pass: null };
+    }
+    ctx.render();
   };
   /** @type {HTMLElement} */ (view.querySelector("#kc-run")).addEventListener("click", run);
   inp.addEventListener("keydown", (e) => {
