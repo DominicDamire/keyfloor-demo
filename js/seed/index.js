@@ -21,7 +21,6 @@ export function buildSeed() {
     data_version: DATA_VERSION,
     now: NOW,
     persona: 1,
-    lite_pro: "auto",
     seq: {
       order: 24118,
       tender: 6,

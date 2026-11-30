@@ -5,6 +5,8 @@ import { PERSON } from "../sim.js";
 import { sellerOf } from "../rules/seller.js";
 import { isMerchant, isNewSeller } from "../rules/core.js";
 import { markRead } from "../api.js";
+import { view as liteProView } from "../tg.js";
+import { litePro, setLitePro } from "../store.js";
 
 const chev =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
@@ -186,12 +188,42 @@ function summaries(s) {
     "#/company": u ? (u.is_company && u.company_name ? "вкл" : "выкл") : "",
     "#/badges": seller ? badges(s, seller) : "",
     "#/check": "паспорт pz_",
-    "#/settings":
-      ({ auto: "Авто", lite: "Lite", pro: "Pro" })[/** @type {"auto"} */ (s.lite_pro)] ?? "",
+    "#/settings": lpWord(litePro()),
     "#/support": "чат с командой",
     // live sim clock, «29 ноя 15:45»; on the core the row is «Войти как» and the clock is the admin's
     "#": s.mode === "api" ? "" : shortDateTime(s.now).replace(",", ""),
   });
+}
+
+/** «Авто · Lite» / «Pro». The view is a device setting (store LP_KEY), the same in both modes.
+ * @param {string} lp */
+const lpWord = (lp) =>
+  lp === "lite" || lp === "pro"
+    ? (lp === "pro" ? "Pro" : "Lite")
+    : `Авто · ${liteProView(lp) === "pro" ? "Pro" : "Lite"}`;
+
+/** «Настройки»: the Lite · Pro view (язык, уведомления, 2FA come later). @param {HTMLElement} view */
+export function settings(view) {
+  // an unknown stored value draws as auto, so Авто is the one checked
+  const lp = ["lite", "pro"].includes(litePro()) ? litePro() : "auto";
+  view.innerHTML = `<div class="card set-card">
+    <div class="set-row"><b>Вид</b><span class="seg set-lp" role="radiogroup" aria-label="Вид">${
+    [["auto", "Авто"], ["lite", "Lite"], ["pro", "Pro"]].map(([k, l]) =>
+      `<button type="button" role="radio" data-lp="${k}" aria-checked="${lp === k}"${
+        lp === k ? ' class="on"' : ""
+      }>${l}</button>`
+    ).join("")
+  }</span></div>
+    <p class="set-hint" id="set-now">Сейчас: ${
+    lpWord(lp)
+  }. Lite — простой вид, Pro — стакан, графики и таблицы. Авто: Pro в Telegram для Mac и ПК, Lite на телефоне.</p>
+  </div>`;
+  view.onclick = (e) => {
+    const b = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest(
+      "[data-lp]",
+    ));
+    if (b?.dataset.lp) setLitePro(b.dataset.lp);
+  };
 }
 
 /** «Проверенный · Мерчант 2 из 3». @param {any} s @param {any} u */

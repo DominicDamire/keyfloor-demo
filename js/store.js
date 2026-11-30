@@ -1,8 +1,11 @@
 // @ts-check
 // State: load/save/reset in localStorage `keyfloor.sim`, commit/subscribe, ids, notifications.
+// The «Lite · Pro» view is a device setting in its own key `keyfloor.lite_pro`: a reset or a
+// reseed of the sim keeps it.
 import { buildSeed } from "./seed/index.js";
 
 export const KEY = "keyfloor.sim";
+export const LP_KEY = "keyfloor.lite_pro";
 export const DATA_VERSION = 1;
 export const RESEED_NOTICE = "Данные обновлены до новой версии";
 
@@ -80,15 +83,31 @@ const subs = new Set();
 /** @type {Storage} */
 let store = { getItem: () => null, setItem: () => {} };
 
+/** «auto» | «lite» | «pro» as stored; anything else reads as auto downstream. */
+let lp = "auto";
+
 /** @param {Storage} storage */
 export function init(storage) {
   store = storage;
+  try {
+    lp = storage.getItem(LP_KEY) ?? "auto";
+  } catch { /* storage blocked: auto until a choice this session */ }
   const r = load(storage);
   state = r.state;
   return r.reseeded;
 }
 
 export const get = () => state;
+export const litePro = () => lp;
+
+/** Choose the view: saved under LP_KEY (in memory if storage is blocked), then redraw. @param {string} v */
+export function setLitePro(v) {
+  lp = v;
+  try {
+    store.setItem(LP_KEY, v);
+  } catch { /* storage full or blocked: the choice lives in memory only */ }
+  for (const cb of subs) cb(state);
+}
 
 /** @param {(s:any)=>void} cb */
 export function subscribe(cb) {

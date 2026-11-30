@@ -13,7 +13,7 @@ const PROVIDERS = [
   ["OpenRouter", "openrouter"],
 ];
 /** model id → maker logo (SEED «Model logos»). @param {string} id */
-const logo = (id) =>
+export const logo = (id) =>
   (/** @type {[string, string][]} */ ([
     ["gpt", "openai"],
     ["claude", "claude"],
@@ -27,7 +27,8 @@ const logo = (id) =>
     ["mistral", "mistral"],
   ]))
     .find(([p]) => id.startsWith(p))?.[1] ?? "openrouter";
-const lg = (/** @type {string} */ name) => `<i class="lg lg-${name}" aria-hidden="true"></i>`;
+export const lg = (/** @type {string} */ name) =>
+  `<i class="lg lg-${name}" aria-hidden="true"></i>`;
 /** @param {any} s @param {string} id */
 const label = (s, id) => s.models.find((/** @type {any} */ m) => m.id === id)?.label ?? id;
 /** Logo + model name, never the logo alone. @param {any} s @param {string} id */
@@ -88,7 +89,7 @@ export function statusWord(o) {
 // CONTRACT GAP: the app state keeps no price history (SEED.md «Sparklines» names no numbers), so
 // the 7-day change and the series shape are the P2P board's seed series. The best % is live.
 /** @type {[string, string, number][]} model id, short name (board), 7-day change % */
-const TICK = [
+export const TICK = [
   ["gpt-6.1-terra", "GPT-6.1 Terra", 2.1],
   ["claude-sonnet-5.5", "Sonnet 5.5", -1.3],
   ["gemini-3.1-pro", "Gemini 3.1 Pro", 0.9],
@@ -97,19 +98,23 @@ const TICK = [
   ["gemini-3-flash", "Gemini 3 Flash", -2.2],
   ["gemini-3.1-flash-lite", "Flash-Lite 3.1", 0.5],
 ];
-/** Board's 7-point walk ending at the live best, as a 106×26 line. @param {number} best @param {number} c @param {number} seed */
-function spark(best, c, seed) {
+/** Board's 7-point walk ending at the live best. @param {number} best @param {number} c @param {number} seed */
+export function series(best, c, seed) {
   const a = best / (1 + c / 100);
-  const v = Array.from({ length: 7 }, (_, i) => {
+  return Array.from({ length: 7 }, (_, i) => {
     const t = i / 6;
     return a + (best - a) * t +
       0.35 * Math.sin(Math.PI * t) *
         (Math.sin(i * 1.9 + seed) * 0.6 + Math.sin(i * 0.7 + seed * 2.1) * 0.4);
   });
+}
+/** The walk as a w×h line (Lite: 106×26). @param {number} best @param {number} c @param {number} seed */
+export function spark(best, c, seed, w = 106, h = 26) {
+  const v = series(best, c, seed);
   const lo = Math.min(...v), hi = Math.max(...v), k = hi - lo || 1;
-  const p = v.map((y, i) => [(i * 106 / 6).toFixed(1), (3 + (hi - y) / k * 20).toFixed(1)]);
+  const p = v.map((y, i) => [(i * w / 6).toFixed(1), (3 + (hi - y) / k * (h - 6)).toFixed(1)]);
   const [x, y] = p[p.length - 1];
-  return `<svg class="p2-spk" width="106" height="26" viewBox="0 0 106 26" aria-hidden="true"><polyline points="${
+  return `<svg class="p2-spk" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${
     p.join(" ")
   }" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="2.5" fill="currentColor"/></svg>`;
 }

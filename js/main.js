@@ -82,7 +82,13 @@ export const ROUTES = {
   "#/notifications": ["profile", "notifications", "Уведомления", false, {
     notifications: "/notifications",
   }],
-  "#/settings": ["profile", "settings", "Настройки"],
+  "#/settings": ["profile", "settings", "Настройки", false, {}], // the view: store.litePro
+  // ---- Pro view (#/p2p draws PRO_HOME when the view is Pro) ----
+  "#/market": ["pro", "market", "Рынок", false, {
+    sell_ads: "/sell_ads",
+    buy_ads: "/buy_ads",
+    wallet: "/wallet",
+  }],
   "#/support": ["profile", "support", "Поддержка"],
   "#/chat": ["chat", "chat", "Чат", false, {
     order: "/orders/:order",
@@ -99,6 +105,8 @@ export const ROUTES = {
   }],
 };
 const DEFAULT = "#/p2p";
+/** Pro view's П2П root: the markets table, on #/p2p's reads. */
+const PRO_HOME = ["pro", "home"];
 /** One line under «Скоро» so a stub still says what will live there. @type {Record<string, string>} */
 const STUB_HINT = { "#/p2p": "Купить и продать доступ к моделям по ключу." };
 
@@ -152,6 +160,7 @@ const kf = {
   state: () => store.get(),
   sum: () => sum(store.get()),
   reset: () => store.reset(),
+  litePro: () => store.litePro(),
   commit: (/** @type {(s:any)=>any} */ fn) => store.commit(fn),
   notify: store.notify,
 };
@@ -159,9 +168,11 @@ const kf = {
 
 async function render() {
   const hash = routeOf(location.hash);
-  const [mod, exp, title, root, reads] = ROUTES[hash];
+  const lp = tg.view(store.litePro());
+  const [m0, e0, title, root, reads] = ROUTES[hash];
+  const [mod, exp] = hash === "#/p2p" && lp === "pro" ? PRO_HOME : [m0, e0];
   const my = ++token;
-  if (kf.route !== hash) {
+  if (kf.route !== hash || kf.view !== lp) {
     // drop the old screen while the module loads; #view outlives screens, so its handlers too
     // (#/orders' onclick would redraw «Мои заказы» over a Тендеры tab tap)
     const v = $("view");
@@ -195,10 +206,18 @@ async function render() {
   ban.textContent = lines.join(" · ");
   ban.hidden = !lines.length;
 
+  // «Lite · Pro» on every root header, both views (.seg, Dir-A); the choice persists in LP_KEY
+  const seg = `<span class="seg ah-lp" role="radiogroup" aria-label="Вид">${
+    ["lite", "pro"].map((k) =>
+      `<button type="button" role="radio" data-lp="${k}" aria-checked="${lp === k}"${
+        lp === k ? ' class="on"' : ""
+      }>${k === "pro" ? "Pro" : "Lite"}</button>`
+    ).join("")
+  }</span>`;
   $("ah").innerHTML = root
     ? `<img src="./assets/brand/keyfloor-3.svg" alt="KeyFloor" height="22"><span class="ah-t">${
       esc(title)
-    }</span><span class="sp"></span><span class="me">${esc(initials(s))}</span>`
+    }</span><span class="sp"></span>${seg}<span class="me">${esc(initials(s))}</span>`
     : `<a class="back" href="#" data-back>${
       svg('<path d="m15 6-6 6 6 6"/>', 20)
     }Назад</a><span class="ttl">${esc(title)}</span><span class="sp"></span><span class="me">${
@@ -231,6 +250,7 @@ async function render() {
     }</div>`;
   }
   kf.route = hash;
+  kf.view = lp;
 }
 
 async function main() {
@@ -243,10 +263,13 @@ async function main() {
   }
   bindSim($("sim"), (id) => api.login(id).then(render, (e) => alert(e.message)));
   $("ah").addEventListener("click", (e) => {
-    if (/** @type {HTMLElement} */ (e.target).closest("[data-back]")) {
+    const t = /** @type {HTMLElement} */ (e.target);
+    if (t.closest("[data-back]")) {
       e.preventDefault();
       back();
     }
+    const b = /** @type {HTMLElement|null} */ (t.closest("[data-lp]"));
+    if (b && b.dataset.lp && b.dataset.lp !== kf.view) store.setLitePro(b.dataset.lp);
   });
   if (routeOf(location.hash) !== location.hash.split("?")[0]) {
     history.replaceState(null, "", DEFAULT);
