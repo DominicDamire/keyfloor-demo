@@ -19,12 +19,12 @@ const PROVIDERS = ["OpenAI", "Anthropic", "Google", "OpenRouter"];
 /** @param {any} s @param {number} id */
 const userOf = (s, id) => s.users.find((/** @type {any} */ u) => u.user_id === id);
 const tick = (/** @type {string} */ id) => TICK.findIndex(([t]) => t === id);
-const chg = (/** @type {number} */ c) =>
+export const chg = (/** @type {number} */ c) =>
   `<span class="num nw ${c >= 0 ? "up" : "dn"}">${c >= 0 ? "+" : "−"}${
     Math.abs(c).toFixed(1)
   }%</span>`;
 /** Compact $: $12.4k under the table's narrow columns. @param {number} micro */
-const kusd = (micro) => {
+export const kusd = (micro) => {
   const d = micro / 1e6;
   return d >= 1e3 ? `$${(d / 1e3).toFixed(d >= 1e4 ? 0 : 1)}k` : usd(micro);
 };

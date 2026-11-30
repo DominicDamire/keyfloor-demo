@@ -1,0 +1,459 @@
+/* pro-trade: Pro Торговля (Binance Spot, mobile). Style A tokens, hairlines, radius ≤ 12, no
+   pills, no gradients, no glow. Book left, form right; both columns min-width 0 so 375 never
+   scrolls sideways. */
+
+.tr-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 0 6px;
+}
+.tr-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 17px;
+}
+.tr-pick b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 650;
+}
+.tr-pick svg {
+  flex: none;
+  color: var(--ink3);
+}
+.tr-px {
+  display: grid;
+  justify-items: end;
+  flex: none;
+}
+.tr-px b {
+  font-size: 20px;
+  font-weight: 650;
+  color: var(--dn);
+  line-height: 1.1;
+}
+.tr-px small,
+.tr-kv,
+.tr-ch small {
+  font-size: 12px;
+  color: var(--ink3);
+}
+.tr-kv {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ln);
+}
+.tr-ch {
+  padding: 8px 0 4px;
+  border-bottom: 1px solid var(--ln);
+}
+.tr-ch svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tr-ch small {
+  display: block;
+  margin-bottom: 4px;
+}
+
+/* book | form */
+.tr-mid {
+  display: grid;
+  grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+  gap: 12px;
+  padding: 10px 0 12px;
+}
+.tr-book,
+.tr-form {
+  min-width: 0;
+}
+.tr-bh {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ink3);
+  padding: 0 2px 4px;
+}
+.tr-or {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 26px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink);
+  text-align: left;
+  overflow: hidden;
+}
+.tr-or > i {
+  position: absolute;
+  inset: 1px 0 1px auto;
+  background: var(--dnt);
+  pointer-events: none;
+}
+.tr-or.b > i {
+  background: var(--upt);
+}
+.tr-or > b,
+.tr-or > small,
+.tr-or > span {
+  position: relative;
+}
+.tr-or.a > b {
+  color: var(--dn);
+  font-weight: 600;
+}
+.tr-or.b > b {
+  color: var(--up);
+  font-weight: 600;
+}
+.tr-or > small {
+  font-size: 10.5px;
+  color: var(--ink3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr-or > span {
+  color: var(--ink2);
+}
+.tr-or.own,
+.tr-or.lo {
+  opacity: .55;
+}
+.tr-or.on {
+  box-shadow: inset 3px 0 0 var(--ac);
+  background: var(--fill);
+}
+.tr-sp {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 4px;
+  margin: 2px 0;
+  border-top: 1px solid var(--ln);
+  border-bottom: 1px solid var(--ln);
+}
+.tr-sp b {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--dn);
+}
+.tr-sp small {
+  font-size: 11px;
+  color: var(--ink3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tr-none {
+  margin: 8px 0;
+  font-size: 12.5px;
+  color: var(--ink3);
+}
+
+/* order form */
+.tr-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+}
+.tr-side {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-row);
+  background: var(--fill);
+}
+.tr-side button {
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink3);
+}
+.tr-side button.on.buy {
+  background: var(--up);
+  color: #fff;
+}
+.tr-side button.on.sell {
+  background: var(--dn);
+  color: #fff;
+}
+.tr-who {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.tr-who span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tr-who b {
+  color: var(--dn);
+}
+.tr-in {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: var(--r-input);
+  background: var(--field);
+}
+.tr-in input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  outline: none;
+}
+.tr-in small {
+  font-size: 12px;
+  color: var(--ink3);
+}
+.tr-chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.tr-chips .chip {
+  height: 28px;
+  padding: 0 4px;
+  font-size: 12px;
+  justify-content: center;
+}
+.tr-dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 12px;
+}
+.tr-dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.tr-dl dt {
+  color: var(--ink3);
+}
+.tr-dl dd {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+  color: var(--ink);
+}
+.tr-err,
+.tr-ok {
+  display: flex;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.tr-err {
+  color: var(--dn);
+}
+.tr-ok {
+  color: var(--up);
+}
+.tr-err[hidden],
+.tr-ok[hidden] {
+  display: none;
+}
+.tr-err svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.tr-f {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.tr-f span {
+  font-size: 11px;
+  color: var(--ink3);
+}
+.tr-f .inp {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+.tr-g2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.tr-form .btn.l {
+  width: 100%;
+  height: 40px;
+  font-size: 14px;
+  color: #fff;
+  border: 0;
+}
+.tr-buy {
+  background: var(--up);
+}
+.tr-sell {
+  background: var(--dn);
+}
+.tr-form .btn.l:disabled {
+  background: var(--fill);
+  color: var(--ink3);
+}
+
+/* Мои ордера · История */
+.tr-tabs {
+  display: flex;
+  gap: 18px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  border-top: 1px solid var(--ln);
+  border-bottom: 1px solid var(--ln);
+}
+.tr-tabs button {
+  height: 38px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink3);
+  box-shadow: inset 0 -2px 0 transparent;
+}
+.tr-tabs button.on {
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+.tr-lr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ln);
+  color: var(--ink);
+  font-size: 13px;
+}
+.tr-lr > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tr-lr small {
+  font-size: 12px;
+  color: var(--ink3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tr-lr > :nth-child(even) {
+  text-align: right;
+}
+.tr-lr .up {
+  color: var(--up);
+}
+.tr-lr .dn {
+  color: var(--dn);
+}
+
+/* model picker: bottom sheet */
+.tr-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(17, 17, 17, .35);
+}
+.tr-sheet[hidden] {
+  display: none;
+}
+.tr-sh {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  max-height: 80vh;
+  overflow: auto;
+  padding: 0 16px 20px;
+  border-radius: 12px 12px 0 0;
+  background: #fff;
+}
+.tr-sht {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  background: #fff;
+  border-bottom: 1px solid var(--ln);
+  font-size: 15px;
+}
+.tr-sht button {
+  border: 0;
+  background: none;
+  font-size: 13.5px;
+}
+.tr-sl button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ln);
+  background: none;
+  text-align: left;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.tr-sl button.on {
+  box-shadow: inset 3px 0 0 var(--ac);
+  padding-left: 10px;
+}
+.tr-sl span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.tr-sl span:last-child {
+  justify-items: end;
+}
+.tr-sl small {
+  font-size: 12px;
+  color: var(--ink3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

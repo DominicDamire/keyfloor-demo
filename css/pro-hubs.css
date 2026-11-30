@@ -1,0 +1,109 @@
+/* Pro hubs Ордера / Активы: text tabs under the header (the .mk strip's look), rows from
+   pro-orders.css. Refs: Coinbase Portfolio / My assets, PayPal wallet activity. No pills, no
+   gradients, radius ≤ 12; statuses are plain coloured text. */
+
+.hb-tabs {
+  position: sticky;
+  top: 52px;
+  z-index: 2;
+  display: flex;
+  gap: 20px;
+  height: 40px;
+  margin: -12px -16px 10px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: #fff;
+  border-bottom: 1px solid var(--ln);
+}
+.hb-tabs::-webkit-scrollbar {
+  display: none;
+}
+.hb-tabs a {
+  flex: none;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink3);
+  box-shadow: inset 0 -2px 0 transparent;
+}
+.hb-tabs a.on {
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+
+/* Объявления › Покупка / Продажа: the .pr-tabs look on links */
+.hb-side {
+  margin-top: -10px;
+  margin-bottom: 8px;
+}
+.hb-side a {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink3);
+  box-shadow: inset 0 -2px 0 transparent;
+}
+.hb-side a.on {
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+
+.hb-sum {
+  margin: 0 0 6px;
+}
+.po-c1 em.hb-kind {
+  font-weight: 500;
+  color: var(--ink3);
+}
+
+/* Споры: Открытые / Решённые section rows inside the table */
+.hb-sec {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 12px 16px 6px;
+  font-size: 12px;
+  color: var(--ink3);
+  border-bottom: 1px solid var(--ln);
+}
+.hb-sec b {
+  font-weight: 600;
+  color: var(--ink2);
+}
+
+/* Выписка №… above the statement totals */
+.pw-no {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  color: var(--ink3);
+}
+
+/* Lite's own Продажа / Покупка switch: the Объявления sub-tabs above do that inside the hub */
+.hb-ads .p2-seg:has([data-go="#/my-ads"], [data-buy]) {
+  display: none;
+}
+
+/* Ставки: narrow % column, room for the model name and the status word */
+#hb-bids .po-h,
+#hb-bids .po-r {
+  grid-template-columns: minmax(0, 1fr) 38px 84px 88px;
+}
+
+/* Споры: % sits with the model; the status column takes two lines */
+.hb-dis .po-h,
+.hb-dis .po-r {
+  grid-template-columns: minmax(0, 1fr) 92px 104px;
+}
+.hb-dis .po-c4 [data-st] {
+  white-space: normal;
+  font-size: 12.5px;
+  line-height: 1.25;
+  text-align: right;
+}

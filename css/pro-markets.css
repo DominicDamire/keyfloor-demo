@@ -1,0 +1,187 @@
+/* Pro Рынки (#/markets): search, text tabs, provider chips, a full-bleed hairline model table like
+   pro.css .pr-mk. Style A tokens only: radius ≤ 12, chips --r-chip, no pills, no gradients, no
+   glow, statuses as plain text. */
+
+.pm-q {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin: 0 0 4px;
+  padding: 0 12px;
+  border-radius: var(--r-input);
+  background: var(--field);
+  color: var(--ink3);
+}
+.pm-q input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  outline: none;
+}
+.pm-q input::placeholder {
+  color: var(--ink3);
+}
+.pm-q:focus-within {
+  box-shadow: inset 0 0 0 1px var(--ln3);
+}
+
+.pm-prov {
+  display: flex;
+  gap: 6px;
+  margin: 10px -16px 8px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pm-prov::-webkit-scrollbar {
+  display: none;
+}
+.pm-prov .chip {
+  flex: none;
+  height: 28px;
+  border: 0;
+  border-radius: var(--r-chip);
+  font-weight: 500;
+}
+.pm-prov .chip.on {
+  font-weight: 600;
+}
+
+.pm-tb {
+  margin: 0 -16px;
+}
+.pm-h,
+.pm-r {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 54px 48px;
+  align-items: center;
+  column-gap: 6px;
+  padding: 0 16px;
+}
+.pm-tb.nc .pm-h,
+.pm-tb.nc .pm-r {
+  grid-template-columns: minmax(0, 1fr) 60px 64px;
+}
+.pm-h {
+  height: 30px;
+  background: var(--head);
+  border-bottom: 1px solid var(--ln);
+}
+.pm-h > span + span {
+  justify-self: end;
+}
+.pm-h button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 11.5px;
+  color: var(--ink3);
+  white-space: nowrap;
+}
+.pm-h button.on {
+  color: var(--ink);
+  font-weight: 600;
+}
+.pm-h i {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--ink4);
+  margin: 0 3px;
+}
+
+.pm-r {
+  min-height: 54px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--ln);
+  color: var(--ink);
+  cursor: pointer;
+}
+.pm-r:active {
+  background: var(--fill);
+}
+.pm-nm {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.pm-nm > span {
+  display: grid;
+  min-width: 0;
+}
+.pm-nm a {
+  color: inherit;
+}
+.pm-nm b {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.pm-nm small {
+  font-size: 11.5px;
+  color: var(--ink3);
+}
+.pm-st {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 28px;
+  margin: 0 -4px 0 -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ln3);
+}
+.pm-st svg {
+  fill: none;
+}
+.pm-st.on {
+  color: var(--wn-ring);
+}
+.pm-st.on svg {
+  fill: currentColor;
+}
+.pm-c {
+  justify-self: end;
+  text-align: right;
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.pm-b {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pm-r .pm-c .nw {
+  font-weight: 600;
+}
+.pm-r.mu .pm-b,
+.pm-r.mu .pm-nm b {
+  color: var(--ink3);
+  font-weight: 500;
+}
+.pm-r.mu .lg {
+  opacity: .5;
+}
+.pm-pad {
+  padding: 18px 0 4px;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.pm-h[hidden] {
+  display: none;
+}
+/* Тендеры / Аукцион tables under the tabs */
+#pm-body > .pr-sum:first-child {
+  margin-top: 10px;
+}

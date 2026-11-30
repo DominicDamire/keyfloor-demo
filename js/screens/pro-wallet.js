@@ -50,7 +50,6 @@ export function wallet(view, s, ctx) {
   const uid = s.persona, b = s.wallet;
   const flash = lastFlash(s);
   const ws = s.withdrawals.filter((/** @type {any} */ w) => w.user_id === uid).slice().reverse();
-  const hist = s.history;
   const dis = ctx.banned ? ' aria-disabled="true" tabindex="-1"' : "";
   const locked = b.total - b.available;
   const escr = s.orders.filter((/** @type {any} */ o) => o.buyer_id === uid && o.escrow_usd > 0)
@@ -64,10 +63,6 @@ export function wallet(view, s, ctx) {
     ["frozen", "Заморожено", ""],
     ...(seller ? [["pending", "В холде", "выплаты продавцу"], ["deposit", "Залог", ""]] : []),
   ];
-  const kinds = (/** @type {string} */ k) => GROUPS.find((g) => g[0] === k)?.[2] ?? [];
-  const shown = tab === "all"
-    ? hist
-    : hist.filter((/** @type {any} */ r) => kinds(tab).includes(r.kind));
   view.innerHTML = `
     <div class="pw-eq">
       <div><small>Всего на счёте, USD</small><b id="pw-total" class="disp num nw">${
@@ -115,6 +110,42 @@ export function wallet(view, s, ctx) {
       }</div>`
       : ""
   }
+    ${histBlock(s)}`;
+  statement(view, ctx);
+  wire(view, () => wallet(view, s, ctx));
+}
+
+/** Активы › История: the history rows and the statement on their own.
+ * @param {HTMLElement} view @param {any} s @param {any} ctx */
+export function history(view, s, ctx) {
+  view.innerHTML = histBlock(s);
+  statement(view, ctx);
+  wire(view, () => history(view, s, ctx));
+}
+
+/** History kind tabs and statement period taps redraw the screen they sit in.
+ * @param {HTMLElement} view @param {() => void} redraw */
+function wire(view, redraw) {
+  view.onclick = (e) => {
+    const t = /** @type {HTMLElement} */ (e.target);
+    const h = /** @type {HTMLElement|null} */ (t.closest("[data-t]"));
+    const p = /** @type {HTMLElement|null} */ (t.closest("[data-p]"));
+    if (h) tab = h.dataset.t ?? "all";
+    else if (p) per = p.dataset.p ?? "this";
+    else return;
+    redraw();
+  };
+}
+
+/** «История операций» (kind tabs, rows; `ref_label` is the core's human text for `ref`) and
+ * «Выписка» (period, totals): the overview's tail and the История tab. @param {any} s */
+function histBlock(s) {
+  const hist = s.history;
+  const kinds = (/** @type {string} */ k) => GROUPS.find((g) => g[0] === k)?.[2] ?? [];
+  const shown = tab === "all"
+    ? hist
+    : hist.filter((/** @type {any} */ r) => kinds(tab).includes(r.kind));
+  return `
     <div class="pw-h"><b>История операций</b><span class="mic">${hist.length}</span></div>
     <div class="pr-tabs pw-tabs" role="tablist" id="pw-ht">${
     GROUPS.map(([k, l, ks]) =>
@@ -138,7 +169,7 @@ export function wallet(view, s, ctx) {
           }<span role="cell"><b class="nw">${
             KIND_LABEL[r.kind] ?? esc(r.kind)
           }</b><small class="nw">${SUB_LABEL[r.account.split(":")[2]] ?? ""}${
-            r.order_id || r.ref ? " · " + esc(r.order_id ?? r.ref) : ""
+            r.order_id || r.ref ? " · " + esc(r.order_id || r.ref_label || r.ref) : ""
           }</small></span>${sgn(r.amount_usd)}</div>`
         ).join("")
       }</div>`
@@ -153,16 +184,6 @@ export function wallet(view, s, ctx) {
   }</span></div>
     <div id="pw-st"><p class="pr-none">Загружаем…</p></div>
     <p class="pr-foot"><a id="pw-files" class="lk" href="#/wallet?m=statement">PDF, CSV и свой период</a></p>`;
-  statement(view, ctx);
-  view.onclick = (e) => {
-    const t = /** @type {HTMLElement} */ (e.target);
-    const h = /** @type {HTMLElement|null} */ (t.closest("[data-t]"));
-    const p = /** @type {HTMLElement|null} */ (t.closest("[data-p]"));
-    if (h) tab = h.dataset.t ?? "all";
-    else if (p) per = p.dataset.p ?? "this";
-    else return;
-    wallet(view, s, ctx);
-  };
 }
 
 /** GET /statement for the month; an older reply never paints over a newer one.
@@ -176,7 +197,8 @@ function statement(view, ctx) {
   ctx.call("GET", `/statement?shift=${per === "last" ? "-1" : "0"}`).then(
     (/** @type {any} */ st) =>
       paint(
-        `<div class="pw-kv"><span><small>На начало</small><b id="pw-st-open" class="num nw">${
+        `<p id="pw-st-no" class="pw-no num nw">Выписка №${esc(st.number)}</p>
+    <div class="pw-kv"><span><small>На начало</small><b id="pw-st-open" class="num nw">${
           money(st.opening)
         }</b></span><span><small>На конец</small><b id="pw-st-close" class="num nw">${
           money(st.closing)

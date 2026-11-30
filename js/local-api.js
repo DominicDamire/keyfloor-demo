@@ -51,6 +51,17 @@ import {
 } from "./rules/tenders.js";
 import { bid as lotBid, cancelLot, createLot, minBid, shortfall } from "./rules/auction.js";
 
+/** The core's ref_label: «withdrawal:7» → «Вывод #7»; an unknown tag stays as it is, null stays. */
+const REF_LABEL = /** @type {Record<string, string>} */ ({
+  withdrawal: "Вывод",
+  ad: "Объявление",
+  tender: "Тендер",
+});
+export const refLabel = (/** @type {string|null} */ ref) => {
+  const [kind, n] = (ref ?? "").split(":");
+  return REF_LABEL[kind] && n ? `${REF_LABEL[kind]} #${n}` : ref;
+};
+
 /** A refusal: `message` is the KeyFloor text to show as is. */
 export class ApiError extends Error {
   /** @param {number} status @param {string} message @param {string} [code] */
@@ -122,7 +133,13 @@ const ROUTES = [
   // ponytail: local answers the raw rows (screens filter with listAds); the core only live ads
   ["GET", /^\/sell_ads$/, false, (s) => s.sell_ads],
   ["GET", /^\/wallet$/, false, (s) => wallet(s, s.persona)],
-  ["GET", /^\/history$/, false, (s) => history(s, s.persona)],
+  [
+    "GET",
+    /^\/history$/,
+    false,
+    (s) =>
+      history(s, s.persona).map((/** @type {any} */ r) => ({ ...r, ref_label: refLabel(r.ref) })),
+  ],
   ["GET", /^\/buy_error$/, false, (s, _b, q) => {
     const ad = s.sell_ads.find((/** @type {any} */ a) => a.id === Number(q.get("ad_id")));
     return {
@@ -168,6 +185,7 @@ const ROUTES = [
         ? customPeriod(q.get("from") ?? "", q.get("to") ?? "")
         : monthPeriod(s, Number(sh)),
     );
+    st.number = `${s.persona}-${st.to.slice(0, 10).replace(/-/g, "")}`; // the core: uid-period end
     return q.get("csv") === "1" ? statementCsv(st) : st;
   }],
   // ponytail: local has no auth wall, so any finished order (the core: the caller's only)

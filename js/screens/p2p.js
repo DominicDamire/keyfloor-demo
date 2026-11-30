@@ -147,6 +147,13 @@ function prices(s, ads) {
 let side = "buy";
 let prov = "";
 let pick = "";
+/** Open #/p2p on a side, optionally filtered to one model (Главная's buttons and model rows).
+ * @param {"buy"|"sell"} k @param {string} [provider] @param {string} [model] */
+export function preset(k, provider = "", model = "") {
+  side = k;
+  prov = provider;
+  pick = model;
+}
 
 /** @param {HTMLElement} view @param {any} s @param {any} ctx */
 export function p2p(view, s, ctx) {

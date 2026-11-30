@@ -1,19 +1,48 @@
 // @ts-check
 // App shell: hash router (every route pre-registered as [module, export], lazy import()),
-// header, 4-tab bar on roots, «Назад» on pushed screens, banners, test sheet, window.__kf.
+// header, the view's tab bar on roots (nav.js), «Назад» on pushed screens, banners, test sheet, window.__kf.
 import * as store from "./store.js";
 import { sum } from "./ledger.js";
 import { bindSim, renderSim } from "./sim.js";
 import { esc } from "./fmt.js";
 import * as tg from "./tg.js";
 import * as api from "./api.js";
+import * as nav from "./nav.js";
 
 /** Reads every screen gets: header initials, the «Войти как» sheet. */
 const BASE = { me: "/me", users: "/users", personas: "/personas" };
+/** Главная, both views: balance, counts, top models, the feed. */
+const HOME_READS = {
+  wallet: "/wallet",
+  orders: "/orders",
+  sell_ads: "/sell_ads",
+  buy_ads: "/buy_ads",
+  cabinet: "/cabinet",
+  tenders: "/tenders",
+  lots: "/lots",
+  notifications: "/notifications",
+};
 /** hash → [screens/<module>.js, export, title, root?, API reads {name: path}?]. A route with no
  * reads is not on the core yet: in API mode it shows «Скоро». ":x" = the hash param x.
  * @type {Record<string, [string, string, string, boolean?, Record<string, string>?]>} */
 export const ROUTES = {
+  // ---- pro-nav: Главная, Pro Рынки / Торговля (screens/pro-home.js) ----
+  "#/home": ["pro-home", "lite", "Главная", true, HOME_READS],
+  "#/markets": ["p2p", "p2p", "Рынки", true, {
+    sell_ads: "/sell_ads",
+    wallet: "/wallet",
+    buy_ads: "/buy_ads",
+    cabinet: "/cabinet",
+    tenders: "/tenders", // Pro Рынки: its Тендеры / Аукцион tabs
+    lots: "/lots",
+  }],
+  "#/trade": ["pro-trade", "trade", "Торговля", true, {
+    sell_ads: "/sell_ads",
+    buy_ads: "/buy_ads",
+    wallet: "/wallet",
+    orders: "/orders",
+    cabinet: "/cabinet",
+  }],
   "#/p2p": ["p2p", "p2p", "П2П", true, {
     sell_ads: "/sell_ads",
     wallet: "/wallet",
@@ -29,13 +58,24 @@ export const ROUTES = {
     tenders: "/tenders",
     notifications: "/notifications",
   }],
+  // + cabinet, keys, tenders, lots, disputes: the Pro hubs' tabs (Продавец, Ставки, Споры, …)
   "#/wallet": ["wallet", "wallet", "Кошелёк", false, {
     wallet: "/wallet",
     history: "/history",
     orders: "/orders",
     withdrawals: "/withdrawals",
+    cabinet: "/cabinet",
+    keys: "/keys",
   }],
-  "#/orders": ["p2p", "orders", "Мои заказы", false, { orders: "/orders" }],
+  "#/orders": ["p2p", "orders", "Мои заказы", false, {
+    orders: "/orders",
+    buy_ads: "/buy_ads",
+    wallet: "/wallet",
+    cabinet: "/cabinet",
+    tenders: "/tenders",
+    lots: "/lots",
+    disputes: "/disputes?status=all",
+  }],
   "#/buy": ["p2p", "buy", "Покупка", false, {
     sell_ads: "/sell_ads",
     wallet: "/wallet",
@@ -104,14 +144,15 @@ export const ROUTES = {
     cabinet: "/cabinet",
   }],
 };
-const DEFAULT = "#/p2p";
+const DEFAULT = "#/home";
 /** Routes the Pro view draws its own way, on the same reads: [module, export].
  * @type {Record<string, [string, string]>} */
 const PRO = {
-  "#/p2p": ["pro", "home"], // the markets table
-  "#/wallet": ["pro-wallet", "wallet"],
+  "#/home": ["pro-home", "home"],
+  "#/markets": ["pro-markets", "markets"],
+  "#/wallet": ["pro-hubs", "wallet"],
   "#/seller": ["pro-wallet", "seller"],
-  "#/orders": ["pro-orders", "orders"],
+  "#/orders": ["pro-hubs", "orders"],
   "#/order": ["pro-orders", "order"],
   "#/buyads": ["pro-orders", "buyads"],
   "#/my-ads": ["pro-orders", "myAds"],
@@ -123,24 +164,6 @@ const PRO = {
 /** One line under «Скоро» so a stub still says what will live there. @type {Record<string, string>} */
 const STUB_HINT = { "#/p2p": "Купить и продать доступ к моделям по ключу." };
 
-const TABS = [
-  ["#/p2p", "П2П", '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>'],
-  [
-    "#/tenders",
-    "Тендеры",
-    '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6M9 18h3"/>',
-  ],
-  [
-    "#/auction",
-    "Аукцион",
-    '<path d="m13.5 3.5 7 7M10 7l7 7M11.8 5.2l-5 5 7 7 5-5M8.3 12.2 3 17.5 6.5 21l5.3-5.3"/>',
-  ],
-  [
-    "#/profile",
-    "Профиль",
-    '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5"/>',
-  ],
-];
 const svg = (/** @type {string} */ d, w = 22) =>
   `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
@@ -179,10 +202,22 @@ const kf = {
 };
 /** @type {any} */ (globalThis).__kf = kf;
 
+/** Pro has one buy screen and one markets list: old hashes move to them (query kept). @param {string} h */
+function proRedirect(h) {
+  const [r, q] = h.split("?");
+  const to = r === "#/p2p" ? "#/markets" : r === "#/market" ? "#/trade" : "";
+  return to && to + (q ? `?${q}` : "");
+}
+
 async function render() {
-  const hash = routeOf(location.hash);
   const lp = tg.view(store.litePro());
-  const [m0, e0, title, root, reads] = ROUTES[hash];
+  const to = lp === "pro" && proRedirect(location.hash);
+  if (to) history.replaceState(null, "", to);
+  const hash = routeOf(location.hash);
+  const [m0, e0, title, r0, reads] = ROUTES[hash];
+  // wallet forms (#/wallet?m=…) are pushed screens in both views: «Назад», no tab bar
+  const form = hash === "#/wallet" && /[?&]m=/.test(location.hash);
+  const root = (r0 || !!nav.tabOf(lp, hash)) && !form;
   const [mod, exp] = lp === "pro" && PRO[hash] ? PRO[hash] : [m0, e0];
   const my = ++token;
   if (kf.route !== hash || kf.view !== lp) {
@@ -190,7 +225,7 @@ async function render() {
     // (#/orders' onclick would redraw «Мои заказы» over a Тендеры tab tap)
     const v = $("view");
     v.replaceChildren();
-    v.onclick = v.oninput = null;
+    v.onclick = v.oninput = v.onchange = null;
   }
   const later = api.mode === "api" && !reads;
   /** @type {any} */
@@ -206,6 +241,14 @@ async function render() {
     return;
   }
   if (my !== token) return;
+  if (lp === "lite" && hash === "#/trade") {
+    // Lite has no order book: #/trade?m=X is its buy flow (#/p2p) on that model
+    const m = new URLSearchParams(location.hash.split("?")[1] ?? "").get("m");
+    const prov = s.models.find((/** @type {any} */ x) => x.id === m)?.provider;
+    (await load("p2p"))?.preset("buy", prov ?? "", prov ? m : "");
+    history.replaceState(null, "", "#/p2p");
+    return render();
+  }
   document.documentElement.toggleAttribute("data-admin", hash.startsWith("#/admin"));
   // Lite's forms drawn inside Pro (wallet ?m=…, my-ads, buyads) take Pro density from this
   document.documentElement.toggleAttribute("data-pro", lp === "pro");
@@ -229,22 +272,23 @@ async function render() {
       }>${k === "pro" ? "Pro" : "Lite"}</button>`
     ).join("")
   }</span>`;
+  // Профиль lives on the avatar (no tab), both views
+  const me = `<a class="me" href="#/profile" aria-label="Профиль"${
+    hash === "#/profile" ? ' aria-current="page"' : ""
+  }>${esc(initials(s))}</a>`;
   $("ah").innerHTML = root
     ? `<img src="./assets/brand/keyfloor-3.svg" alt="KeyFloor" height="22"><span class="ah-t">${
       esc(title)
-    }</span><span class="sp"></span>${seg}<span class="me">${esc(initials(s))}</span>`
+    }</span><span class="sp"></span>${seg}${me}`
     : `<a class="back" href="#" data-back>${
       svg('<path d="m15 6-6 6 6 6"/>', 20)
-    }Назад</a><span class="ttl">${esc(title)}</span><span class="sp"></span><span class="me">${
-      esc(initials(s))
-    }</span>`;
+    }Назад</a><span class="ttl">${esc(title)}</span><span class="sp"></span>${me}`;
   const tb = $("tb");
   tb.hidden = !root;
-  tb.innerHTML = TABS.map(([h, l, d]) =>
-    `<a href="${h}"${h === hash ? ' class="on" aria-current="page"' : ""}><span>${
-      svg(d)
-    }</span>${l}</a>`
-  ).join("");
+  tb.innerHTML = nav.bar(lp, hash, svg);
+  const mk = $("mk");
+  mk.innerHTML = nav.strip(lp, hash);
+  mk.hidden = !mk.innerHTML;
   document.body.classList.toggle("pushed", !root);
   tg.backButton(!root, back);
 

@@ -1,0 +1,197 @@
+/* pro-nav: the market strip (П2П · Тендеры · Аукцион), Pro Главная (dense, Binance-style) and
+   Lite Главная. Zento light tokens, full-bleed hairline sections, radius ≤ 12, no pills, no
+   gradients; the top-models table reuses pro.css .pr-mk rows. */
+
+/* market strip: text tabs under the header, ink underline on the current one (as .pr-tabs) */
+.mk {
+  position: sticky;
+  top: 52px;
+  z-index: 2;
+  display: flex;
+  gap: 20px;
+  height: 40px;
+  padding: 0 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--ln);
+}
+.mk a {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink3);
+  box-shadow: inset 0 -2px 0 transparent;
+}
+.mk a.on {
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+
+/* header avatar is the Профиль link */
+a.me[aria-current="page"] {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--ac);
+}
+
+/* ---- Pro Главная ---- */
+.ph-eq {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 12px;
+}
+.ph-eq small {
+  font-size: 12px;
+  color: var(--ink3);
+}
+.ph-eq .disp {
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+}
+.ph-qa {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.ph-qa a {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.ph-qa span {
+  width: 44px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-row);
+  background: var(--fill);
+  color: var(--ink);
+}
+.ph-qa a:active span {
+  background: var(--ln2);
+}
+.ph-ct {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0 -16px 4px;
+  border-block: 1px solid var(--ln);
+}
+.ph-ct a {
+  display: grid;
+  gap: 1px;
+  padding: 9px 16px;
+  color: var(--ink);
+}
+.ph-ct a:nth-child(odd) {
+  border-right: 1px solid var(--ln);
+}
+.ph-ct a:nth-child(-n + 2) {
+  border-bottom: 1px solid var(--ln);
+}
+.ph-ct a:active {
+  background: var(--fill);
+}
+.ph-ct small {
+  font-size: 11.5px;
+  color: var(--ink3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ph-ct b {
+  font-size: 18px;
+  font-weight: 650;
+}
+.ph-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 16px 0 6px;
+}
+.ph-h b {
+  font-size: 15px;
+  font-weight: 650;
+}
+.ph-nf {
+  margin: 0 -16px;
+  border-top: 1px solid var(--ln);
+}
+.ph-nf a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--ln);
+  font-size: 13px;
+  color: var(--ink);
+}
+.ph-nf a span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-nf small {
+  font-size: 11.5px;
+  color: var(--ink3);
+}
+
+/* ---- Lite Главная ---- */
+.lh-bal {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  margin: 4px 0 14px;
+}
+.lh-bal small {
+  font-size: 13px;
+  color: var(--ink3);
+}
+.lh-bal .disp {
+  font-size: 34px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+}
+.lh-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0 0 8px;
+}
+.lh-acts .btn {
+  height: 52px;
+  font-size: 16px;
+}
+.lh-top a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--ln);
+  color: var(--ink);
+}
+.lh-top a:last-child {
+  border-bottom: 0;
+}
+.lh-top a > span {
+  display: grid;
+  min-width: 0;
+}
+.lh-top b {
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lh-top small {
+  font-size: 12px;
+  color: var(--ink3);
+}
