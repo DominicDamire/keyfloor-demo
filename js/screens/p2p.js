@@ -265,6 +265,8 @@ function bindRoot(view, s, ctx) {
 // ---- buy flow: #/buy?ad=N → #/buy?ad=N&v=μ$ → #/buy?paid=KP-… ----
 /** The pz_ token is shown in full once, right after payment. @type {{id:string, token:string}|null} */
 let reveal = null;
+/** Leaving the paid screen hides the token for good (Lite and Pro order screens). */
+export const forget = () => void (reveal = null);
 let busy = false;
 
 /** @param {number} at @param {string[][]} steps [title, sub] */
@@ -522,7 +524,7 @@ function paidScreen(view, s, id) {
 // ---- order detail ----
 /** Slice 4: the order's latest dispute from GET /disputes?status=all («Спор» row, none = no row).
  * @param {any} s @param {string} id */
-function disputeRow(s, id) {
+export function disputeRow(s, id) {
   const d = (s.disputes ?? []).filter((/** @type {any} */ x) => x.order_id === id).at(-1);
   if (!d) return "";
   const word = {
@@ -615,17 +617,21 @@ export function order(view, s, ctx) {
       : '<p class="p2-empty">Запросов пока не было.</p>'
   }`;
   // 07: «Чек (PDF)» on a finished order
-  view.querySelector("#ord-pdf")?.addEventListener("click", async () => {
-    try {
-      const [pdf, r] = await Promise.all([
-        import("./pdf.js"),
-        ctx.call("GET", "/receipt/" + encodeURIComponent(id)),
-      ]);
-      pdf.download(await pdf.receiptPdf(r), `keyfloor-receipt-${id}.pdf`, "application/pdf");
-    } catch (e) {
-      alert(/** @type {Error} */ (e).message); // ponytail: no error slot on this card
-    }
-  });
+  view.querySelector("#ord-pdf")?.addEventListener("click", () => receipt(ctx, id));
+}
+
+/** «Чек (PDF)»: GET /receipt/{id} → the PDF download (Lite and Pro order detail).
+ * @param {any} ctx @param {string} id */
+export async function receipt(ctx, id) {
+  try {
+    const [pdf, r] = await Promise.all([
+      import("./pdf.js"),
+      ctx.call("GET", "/receipt/" + encodeURIComponent(id)),
+    ]);
+    pdf.download(await pdf.receiptPdf(r), `keyfloor-receipt-${id}.pdf`, "application/pdf");
+  } catch (e) {
+    alert(/** @type {Error} */ (e).message); // ponytail: no error slot on this card
+  }
 }
 
 // ---- Мои заказы ----

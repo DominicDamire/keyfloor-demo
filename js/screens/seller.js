@@ -10,7 +10,7 @@ import { av } from "./p2p.js";
 
 const M = 1e6;
 /** Russian plural. @param {number} n @param {[string, string, string]} w */
-const pl = (n, [one, few, many]) => {
+export const pl = (n, [one, few, many]) => {
   const a = n % 10, b = n % 100;
   return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
 };
@@ -39,7 +39,7 @@ const ui = {
 const userOf = (s, id) => s.users.find((/** @type {any} */ u) => u.user_id === id);
 /** @param {any} s @param {string} id */
 const label = (s, id) => s.models.find((/** @type {any} */ m) => m.id === id)?.label ?? id;
-const KCLS = /** @type {Record<string, string>} */ ({
+export const KCLS = /** @type {Record<string, string>} */ ({
   Активен: "st-up",
   "Не отвечает": "sl-dn",
   Отозван: "st-mu",
@@ -48,16 +48,16 @@ const KCLS = /** @type {Record<string, string>} */ ({
 
 /** The cabinet owner if a seller, else null (buyers, company, admin). The core sells as the
  * caller itself; local /cabinet names its owner (persona 1 → kirill_tokens). @param {any} s */
-function seller(s) {
+export function seller(s) {
   const u = s.cabinet ? userOf(s, s.cabinet.user_id ?? s.persona) : null;
   return u?.is_seller ? u : null;
 }
 /** Bucket day: the core sends the MSK date "2026-11-30", local rules "30 ноя". @param {string} d */
-const dayLabel = (d) =>
+export const dayLabel = (d) =>
   /^\d{4}-\d\d-\d\d$/.test(d)
     ? dateTime(d + "T12:00:00+03:00").split(" ").slice(0, 2).join(" ")
     : d;
-const notSeller =
+export const notSeller =
   `<div class="stub"><b>Только для продавцов</b><p>Войдите как продавец через «Войти как».</p></div>`;
 
 /** Кабинет продавца. @param {HTMLElement} view @param {any} s @param {any} ctx */
@@ -329,8 +329,9 @@ function adForm(s) {
   </section>`;
 }
 
-/** Мои объявления · продажа. @param {HTMLElement} view @param {any} s @param {any} ctx */
-export function myAds(view, s, ctx) {
+/** Мои объявления · продажа. @param {HTMLElement} view @param {any} s @param {any} ctx
+ * @param {() => void} [again] redraw after a local UI change (Pro passes its own view) */
+export function myAds(view, s, ctx, again = () => myAds(view, s, ctx)) {
   const u = seller(s);
   if (!u) return void (view.innerHTML = notSeller);
   if (ui.owner !== u.user_id) {
@@ -369,7 +370,6 @@ export function myAds(view, s, ctx) {
   }
   </div>`;
   const root = /** @type {HTMLElement} */ (view.querySelector("#ads"));
-  const again = () => myAds(view, s, ctx);
   const val = (/** @type {string} */ id) =>
     /** @type {HTMLInputElement} */ (view.querySelector("#" + id)).value.trim().replace(",", ".");
   const draft = () => {

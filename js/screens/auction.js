@@ -13,34 +13,34 @@ const LOGOS = [["gpt", "openai"], ["claude", "claude"], ["gemini", "gemini"], ["
 const lg = (/** @type {string} */ id) =>
   `<i class="lg lg-${LOGOS.find(([p]) => id.startsWith(p))?.[1] ?? "openrouter"}"></i>`;
 /** @param {any} s @param {string} id */
-const label = (s, id) => s.models.find((/** @type {any} */ m) => m.id === id)?.label ?? id;
+export const label = (s, id) => s.models.find((/** @type {any} */ m) => m.id === id)?.label ?? id;
 /** @param {any} s @param {number} id */
 const userOf = (s, id) => s.users.find((/** @type {any} */ u) => u.user_id === id);
 /** @param {any} s @param {number} id */
-const nameOf = (s, id) => {
+export const nameOf = (s, id) => {
   const u = userOf(s, id);
   return u.shop_name || u.username;
 };
 /** Russian plural. @param {number} n @param {[string, string, string]} w */
-const pl = (n, [one, few, many]) => {
+export const pl = (n, [one, few, many]) => {
   const a = n % 10, b = n % 100;
   return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
 };
-const bidsTxt = (/** @type {number} */ n) =>
+export const bidsTxt = (/** @type {number} */ n) =>
   n ? `${n} ${pl(n, ["ставка", "ставки", "ставок"])}` : "нет ставок";
-const HLABEL = (/** @type {number} */ h) => h === 72 ? "3 дня" : `${h} ч`;
+export const HLABEL = (/** @type {number} */ h) => h === 72 ? "3 дня" : `${h} ч`;
 /** Buyers see bidders masked: nik***3; the viewer sees «Вы». CONTRACT GAP: the core sends no
  * bidder ids on lots (only `mine`), so there the others show as •••. @param {any} s @param {any} b */
-const who = (s, b) => {
+export const who = (s, b) => {
   if (b.mine) return "Вы";
   const n = userOf(s, b.user_id)?.username;
   if (!n) return "•••";
   return n.length > 4 ? `${n.slice(0, 3)}***${n.at(-1)}` : `${n[0]}***${n.at(-1)}`;
 };
-const hms = (/** @type {string} */ iso) =>
+export const hms = (/** @type {string} */ iso) =>
   new Date(Date.parse(iso) + MSK).toISOString().slice(11, 19);
 /** 00:05:40 under an hour, then «5 ч 45 мин», then «1 д 20 ч». @param {number} ms */
-function left(ms) {
+export function left(ms) {
   if (ms <= 0) return "00:00:00";
   const sec = Math.floor(ms / 1e3), h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
   if (h < 1) return `00:${String(m).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
@@ -48,7 +48,7 @@ function left(ms) {
   return `${Math.floor(h / 24)} д ${h % 24} ч`;
 }
 /** Plain coloured status text, weight 500. @param {any} s @param {any} l */
-function status(s, l) {
+export function status(s, l) {
   if (l.status === "won") return '<span class="st">Завершён</span>';
   if (l.status === "no_bids") return '<span class="st">Без ставок</span>';
   if (l.status === "cancelled") return '<span class="st">Снят</span>';
@@ -58,18 +58,18 @@ function status(s, l) {
     : '<span class="st st-up">Идёт</span>';
 }
 /** The leading bid, or the winning one once the lot is over. @param {any} l */
-const topBid = (l) =>
+export const topBid = (l) =>
   leader(l) ?? l.bids.find((/** @type {any} */ b) => b.status === "won") ?? null;
-const BID_ST = { leading: "лидер", outbid: "перебита", won: "победила" };
+export const BID_ST = { leading: "лидер", outbid: "перебита", won: "победила" };
 const params = () => new URLSearchParams(location.hash.split("?")[1] ?? "");
 /** The seller id the viewer posts as: own shop for the person group (local demo only; the core
  * knows the caller only). @param {any} s */
-const sellerId = (s) => {
+export const sellerId = (s) => {
   const id = s.mode !== "api" && s.persona === 1 ? 2 : s.persona;
   return userOf(s, id)?.is_seller ? id : null;
 };
 
-const CLOCK =
+export const CLOCK =
   '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 /** @param {any} s @param {any} l */
 function row(s, l) {
@@ -107,12 +107,12 @@ export function auction(view, s) {
     .sort((/** @type {any} */ a, /** @type {any} */ b) => timeLeft(s, a) - timeLeft(s, b));
   const done = s.lots.filter((/** @type {any} */ l) => l.status !== "open").reverse();
   const soon = all.filter((/** @type {any} */ l) => timeLeft(s, l) < 3600e3).length;
-  const me = s.persona, sid = sellerId(s);
   /** @type {Record<string, (l: any) => boolean>} */
   const by = {
     all: () => true,
     soon: (l) => timeLeft(s, l) < 3600e3,
-    mine: (l) => l.user_id === me || l.user_id === sid,
+    // the person group (1 + 2) owns its lots in both modes, as role() and the core's same()
+    mine: (l) => role(s, l, {}).mine,
     bids: (l) => l.bids.some((/** @type {any} */ b) => b.mine),
   };
   const open = all.filter(by[tab]);
@@ -171,13 +171,7 @@ export function lot(view, s, ctx) {
     view.innerHTML = '<div class="stub"><b>Лот не найден</b></div>';
     return;
   }
-  const top = topBid(l), open = l.status === "open" && timeLeft(s, l) > 0;
-  const me = typeof s.persona === "number" ? s.persona : null;
-  // the person group (1 + 2) is one owner, as the core's same() (kfmarket.py) in both modes
-  const group = me !== null && me <= 2 && l.user_id <= 2;
-  const mine = me !== null && (me === l.user_id || group);
-  const lead = open && !!top?.mine;
-  const canBid = open && me !== null && !mine && !lead && !ctx.banned;
+  const { top, open, mine, lead, canBid } = role(s, l, ctx);
   const min = l.min_bid;
   const hist = l.bids.map((/** @type {any} */ b) =>
     `<div class="au-bid" data-st="${b.status}"><b class="num">${b.pct}%</b>
@@ -258,6 +252,27 @@ export function lot(view, s, ctx) {
       ? '<div class="p2-cta"><button class="btn l au-ghost" id="au-cancel" type="button">Снять лот</button></div>'
       : ""
   }`;
+  wireLot(view, s, l, ctx, canBid);
+}
+
+/** Who the viewer is on a lot: Lite and Pro decide the bid form and «Снять лот» the same way.
+ * @param {any} s @param {any} l @param {any} ctx */
+export function role(s, l, ctx) {
+  const top = topBid(l), open = l.status === "open" && timeLeft(s, l) > 0;
+  const me = typeof s.persona === "number" ? s.persona : null;
+  // the person group (1 + 2) is one owner, as the core's same() (kfmarket.py) in both modes
+  const group = me !== null && me <= 2 && l.user_id <= 2;
+  const mine = me !== null && (me === l.user_id || group);
+  const lead = open && !!top?.mine;
+  const canBid = open && me !== null && !mine && !lead && !ctx.banned;
+  return { top, open, mine, lead, canBid };
+}
+
+/** The lot's writes on its ids (#au-err, #au-cancel, #au-p, .p2-pre, #au-go, #au-pp, #au-frz,
+ * #au-bal, #au-short*): shared by Lite and Pro. @param {HTMLElement} view @param {any} s
+ * @param {any} l @param {any} ctx @param {boolean} canBid */
+export function wireLot(view, s, l, ctx, canBid) {
+  const min = l.min_bid;
   const err = /** @type {HTMLElement} */ (view.querySelector("#au-err"));
   const n = String(l.id).replace("lot:", "");
   let busy = false;

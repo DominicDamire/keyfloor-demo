@@ -1,0 +1,287 @@
+/* Pro Тендеры + Аукцион (Binance Pro density, Zento light tokens, matches pro.css): tender and lot
+   tables, bid ladders, inline forms. No pills, no gradients, radius ≤ 12; statuses plain text. */
+
+/* ---- tables ---- */
+.pt-tb,
+.pt-ob {
+  margin: 0 -16px;
+}
+.pt-ob {
+  border-bottom: 1px solid var(--ln);
+}
+.pt-tr,
+.pt-lr {
+  display: grid;
+  align-items: center;
+  column-gap: 4px;
+  padding: 0 16px;
+  height: 52px;
+  border-bottom: 1px solid var(--ln);
+  color: var(--ink);
+}
+.pt-tr {
+  grid-template-columns: minmax(0, 1fr) 44px 38px 60px 80px;
+}
+.pt-lr {
+  grid-template-columns: minmax(0, 1fr) 50px 44px 38px 80px;
+}
+.pt-tr:active,
+.pt-lr:active,
+.pt-od:active {
+  background: var(--fill);
+}
+.pt-h {
+  height: 30px;
+  font-size: 11px;
+  color: var(--ink3);
+  background: var(--head);
+}
+.pt-h span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pt-tr > span,
+.pt-lr > span {
+  display: grid;
+  min-width: 0;
+  text-align: right;
+}
+.pt-tr > .pt-n,
+.pt-lr > .pt-n,
+.pt-h span:first-child {
+  text-align: left;
+}
+.pt-h span + span {
+  text-align: right;
+}
+/* ladders: the name column (2nd) is left-aligned in rows, so its header is too */
+.pt-or.pt-h span:nth-child(2),
+.pt-lb.pt-h span:nth-child(2),
+.pt-od.pt-h span:nth-child(2) {
+  text-align: left;
+}
+/* a long model name ends in … inside its flex b/small */
+.pt-el {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pt-tr b,
+.pt-lr b {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pt-n b {
+  font-size: 13.5px;
+}
+.pt-lr .pt-n b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pt-tr small,
+.pt-lr small {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--ink3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pt-n small {
+  justify-content: flex-start;
+}
+.pt-tr .lg,
+.pt-lr .lg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.pt-soon b {
+  color: var(--wn);
+}
+.pt-mu,
+.pt-mu b {
+  color: var(--ink3);
+  font-weight: 500;
+}
+.pt-lr .pt-mu .st {
+  font-size: 12px;
+}
+.pt-pad {
+  padding: 14px 16px;
+}
+
+/* ---- detail header ---- */
+.pr-hd .st {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.pt-st {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ac);
+  text-align: right;
+  line-height: 1.3;
+}
+.pt-st.pt-mu {
+  color: var(--ink3);
+}
+.pr-kv + .pr-kv {
+  border-top: 1px solid var(--ln);
+  padding-top: 10px;
+}
+
+/* ---- ladders: tender bids by % (bar = volume covered), lot bids by % ---- */
+.pt-or,
+.pt-lb,
+.pt-od {
+  position: relative;
+  display: grid;
+  align-items: center;
+  column-gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 12.5px;
+  color: var(--ink2);
+  border-top: 1px solid var(--ln);
+}
+.pt-or {
+  grid-template-columns: 58px minmax(0, 1fr) 52px 66px;
+}
+.pt-lb {
+  grid-template-columns: 46px minmax(0, 1fr) 62px 70px;
+}
+.pt-od {
+  grid-template-columns: 72px minmax(0, 1fr) 40px 70px;
+  color: var(--ink);
+}
+.pt-or.pt-h,
+.pt-lb.pt-h,
+.pt-od.pt-h {
+  height: 28px;
+  border-top: 0;
+  font-size: 11px;
+}
+.pt-or i,
+.pt-lb i {
+  position: absolute;
+  right: 0;
+  top: 3px;
+  bottom: 3px;
+  background: var(--fill);
+}
+.pt-or > :not(i),
+.pt-lb > :not(i) {
+  position: relative;
+  min-width: 0;
+}
+.pt-or > span:not(.pt-p),
+.pt-lb > span {
+  display: grid;
+  overflow: hidden;
+}
+.pt-or > span.num,
+.pt-lb > span.num,
+.pt-od > span.num {
+  text-align: right;
+}
+.pt-or small,
+.pt-lb small {
+  font-size: 11px;
+  color: var(--ink3);
+}
+.pt-or small .st,
+.pt-lb small {
+  font-weight: 500;
+}
+.pt-p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pt-p input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ac);
+}
+.pt-or b,
+.pt-lb b {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.pt-lb[data-st="leading"] b,
+.pt-lb[data-st="won"] b {
+  color: var(--up);
+}
+.pt-lb[data-st="outbid"] {
+  color: var(--ink3);
+}
+.pt-or.own span .nw,
+.pt-lb.own span .nw {
+  color: var(--ink);
+  font-weight: 600;
+}
+label.pt-or {
+  cursor: pointer;
+}
+label.pt-or:has(input:checked) {
+  background: var(--act);
+}
+.pt-od b {
+  font-weight: 600;
+}
+.pt-od span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- notes, inline forms, the one action ---- */
+.pt-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink3);
+}
+.pt-won {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ln);
+  border-radius: var(--r-row);
+  font-size: 12.5px;
+}
+.pt-form .p2-in {
+  height: 46px;
+}
+.pt-form .p2-in input {
+  font-size: 19px;
+}
+.pt-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 14px;
+  box-sizing: border-box;
+}
+
+/* five lot tabs fit 375px without sideways scroll */
+#pt-ltabs {
+  gap: 6px;
+}
+#pt-ltabs button {
+  font-size: 11.5px;
+}

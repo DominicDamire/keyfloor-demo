@@ -349,8 +349,9 @@ export function post(view, s, ctx) {
 /** The ad whose cancel is being confirmed. @type {number|null} */
 let confirm = null;
 
-/** @param {HTMLElement} view @param {any} s @param {any} ctx */
-export function buyads(view, s, ctx) {
+/** @param {HTMLElement} view @param {any} s @param {any} ctx
+ * @param {() => void} [again] redraw after a local UI change (Pro passes its own view) */
+export function buyads(view, s, ctx, again = () => buyads(view, s, ctx)) {
   const uid = buyerOf(s);
   const mine = s.buy_ads.mine.filter((/** @type {any} */ a) => a.status !== "cancelled").slice()
     .reverse();
@@ -439,7 +440,7 @@ export function buyads(view, s, ctx) {
     if (busy) return; // one write at a time: a double tap must not post twice
     if (d.cancel || d.cancelNo) {
       confirm = d.cancel ? Number(d.cancel) : null;
-      return buyads(view, s, ctx);
+      return again();
     }
     const hit = /** @type {[string|undefined, string][]} */ ([
       [d.pause, "pause"],
@@ -454,7 +455,7 @@ export function buyads(view, s, ctx) {
       ctx.render();
     } catch (x) {
       busy = false;
-      const el = /** @type {HTMLElement|null} */ (b.closest(".ba-card")?.querySelector(".ba-err"));
+      const el = /** @type {HTMLElement|null} */ (b.closest("[data-ad]")?.querySelector(".ba-err"));
       if (el) showErr(el, /** @type {Error} */ (x).message);
     }
   };

@@ -105,8 +105,21 @@ export const ROUTES = {
   }],
 };
 const DEFAULT = "#/p2p";
-/** Pro view's П2П root: the markets table, on #/p2p's reads. */
-const PRO_HOME = ["pro", "home"];
+/** Routes the Pro view draws its own way, on the same reads: [module, export].
+ * @type {Record<string, [string, string]>} */
+const PRO = {
+  "#/p2p": ["pro", "home"], // the markets table
+  "#/wallet": ["pro-wallet", "wallet"],
+  "#/seller": ["pro-wallet", "seller"],
+  "#/orders": ["pro-orders", "orders"],
+  "#/order": ["pro-orders", "order"],
+  "#/buyads": ["pro-orders", "buyads"],
+  "#/my-ads": ["pro-orders", "myAds"],
+  "#/tenders": ["pro-tenders", "tenders"],
+  "#/tender": ["pro-tenders", "tender"],
+  "#/auction": ["pro-tenders", "auction"],
+  "#/lot": ["pro-tenders", "lot"],
+};
 /** One line under «Скоро» so a stub still says what will live there. @type {Record<string, string>} */
 const STUB_HINT = { "#/p2p": "Купить и продать доступ к моделям по ключу." };
 
@@ -170,7 +183,7 @@ async function render() {
   const hash = routeOf(location.hash);
   const lp = tg.view(store.litePro());
   const [m0, e0, title, root, reads] = ROUTES[hash];
-  const [mod, exp] = hash === "#/p2p" && lp === "pro" ? PRO_HOME : [m0, e0];
+  const [mod, exp] = lp === "pro" && PRO[hash] ? PRO[hash] : [m0, e0];
   const my = ++token;
   if (kf.route !== hash || kf.view !== lp) {
     // drop the old screen while the module loads; #view outlives screens, so its handlers too
@@ -194,6 +207,8 @@ async function render() {
   }
   if (my !== token) return;
   document.documentElement.toggleAttribute("data-admin", hash.startsWith("#/admin"));
+  // Lite's forms drawn inside Pro (wallet ?m=…, my-ads, buyads) take Pro density from this
+  document.documentElement.toggleAttribute("data-pro", lp === "pro");
   renderSim($("sim"), s);
 
   const u = s.users.find((/** @type {any} */ x) => x.user_id === s.persona);

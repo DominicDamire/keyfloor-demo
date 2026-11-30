@@ -11,7 +11,7 @@ import { myIds as groupIds } from "./profile.js";
 
 /** Ids the viewer acts as: the core knows only the caller; the local demo the person group.
  * @param {any} s */
-const myIds = (s) => s.mode === "api" ? [s.persona] : groupIds(s);
+export const myIds = (s) => s.mode === "api" ? [s.persona] : groupIds(s);
 
 const DAY = 86400e3, MSK = 3 * 3600e3;
 /** @param {any} s @param {number} id */
@@ -75,7 +75,7 @@ function statusWord(s, t) {
 }
 
 /** @param {any} t @param {any} b */
-function bidWord(t, b) {
+export function bidWord(t, b) {
   if (b.status === "picked") return '<span class="st st-up">Выбрана</span>';
   if (b.status === "active") return '<span class="st st-ac">Ждёт выбора</span>';
   if (t.status === "expired") return '<span class="st st-mu">Истёк</span>';
@@ -98,7 +98,7 @@ function company(s, t, st = true) {
 }
 /** The core shows a seller only his own bid plus bids_count. CONTRACT GAP: bids_count also
  * counts withdrawn bids (no active count in that view). @param {any} t */
-const bidCount = (t) =>
+export const bidCount = (t) =>
   t.bids_count > t.bids.length
     ? t.bids_count
     : ["open", "picking"].includes(t.status)
@@ -240,6 +240,13 @@ export function detail(view, s, ctx) {
   </div>`;
   view.innerHTML = top + (owner ? ownerPart(s, t) : sellerPart(s, t, ids)) + errBox("tn-err") +
     '<div class="p2-pad"></div>' + ownerCta(t, owner) + sellerCta(t, ids, owner);
+  wire(view, t, ctx);
+}
+
+/** The detail's writes, on its ids (#tn-err, #tn-cancel, #tn-withdraw, [data-pick], #tn-pick,
+ * #pk-*): Lite and Pro draw their own layout and share these. @param {HTMLElement} view
+ * @param {any} t @param {any} ctx */
+export function wire(view, t, ctx) {
   const err = /** @type {HTMLElement} */ (view.querySelector("#tn-err"));
   const send = sender(ctx, err);
   view.querySelector("#tn-cancel")?.addEventListener("click", async () => {

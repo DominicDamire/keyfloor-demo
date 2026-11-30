@@ -1,0 +1,382 @@
+/* Pro Кошелёк + Кабинет продавца: Binance «Assets / Funding» tables on Zento light tokens.
+   Full-bleed hairline tables like .pr-mk, money right-aligned, statuses plain text, radius ≤ 12. */
+
+.pw-eq {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.pw-eq > div:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.pw-eq small {
+  font-size: 12px;
+  color: var(--ink3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pw-eq .disp {
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+}
+.pw-acts {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.pw-acts .btn {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+.pw-acts .btn[aria-disabled="true"] {
+  opacity: .45;
+  pointer-events: none;
+}
+.btn.pw-sec {
+  background: var(--fill);
+  color: var(--ink);
+}
+.pw-meta {
+  margin: -6px 0 12px;
+  font-size: 12px;
+  color: var(--ink3);
+}
+.pw-flash {
+  margin: -4px 0 10px;
+  font-size: 12.5px;
+  color: var(--up);
+}
+
+/* tables */
+.pw-tb {
+  margin: 0 -16px;
+  border-top: 1px solid var(--ln);
+}
+.pw-th,
+.pw-tr {
+  display: grid;
+  align-items: center;
+  column-gap: 8px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--ln);
+}
+.pw-th {
+  height: 28px;
+  font-size: 11px;
+  color: var(--ink3);
+  background: var(--head);
+}
+.pw-tr {
+  box-sizing: border-box;
+  min-height: 42px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.pw-tr > span {
+  display: grid;
+  min-width: 0;
+}
+.pw-tr b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pw-tr small {
+  font-size: 11.5px;
+  color: var(--ink3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pw-tr .up {
+  color: var(--up);
+}
+.pw-c4 {
+  grid-template-columns: minmax(0, 1fr) 74px 74px 80px;
+}
+.pw-c3 {
+  grid-template-columns: minmax(0, 1fr) 96px 44px;
+}
+.pw-c3d {
+  grid-template-columns: 50px minmax(0, 1fr) auto;
+}
+.pw-c2 {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.pw-ck {
+  grid-template-columns: minmax(0, 1fr) 36px 116px;
+}
+.pw-ck .pw-r small + .pw-tx {
+  margin-left: 6px;
+}
+.pw-c3s {
+  grid-template-columns: minmax(0, 1fr) 92px 92px;
+}
+.pw-ca {
+  grid-template-columns: 40px minmax(0, 1fr) 84px;
+}
+/* money and status columns sit right */
+.pw-c4 > :not(:first-child),
+.pw-c3 > :not(:first-child),
+.pw-c3s > :not(:first-child),
+.pw-c2 > :last-child,
+.pw-c3d > :last-child,
+.pw-ck > :not(:first-child),
+.pw-ca > :last-child {
+  text-align: right;
+  justify-self: end;
+}
+.pw-c3 > :last-child {
+  color: var(--ink3);
+  font-size: 12px;
+}
+.pw-r {
+  justify-items: end;
+  gap: 2px;
+}
+.pw-dt b {
+  font-size: 12px;
+  font-weight: 600;
+}
+.pw-dt small {
+  font-size: 11px;
+}
+.pw-sub {
+  min-height: 32px;
+  color: var(--ink2);
+}
+.pw-sub > span {
+  padding-left: 10px;
+}
+.pw-sub b {
+  font-weight: 500;
+}
+.pw-off > :not(:last-child) {
+  color: var(--ink3);
+}
+.pw-mask {
+  font-weight: 500;
+  color: var(--ink2);
+}
+.mono {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* section heads */
+.pw-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 18px 0 8px;
+  font-size: 14px;
+}
+.pw-h b {
+  font-weight: 650;
+}
+.pw-tabs {
+  margin-bottom: 0;
+}
+.pw-tabs + .pw-tb {
+  border-top: 0;
+}
+.pw-per button {
+  height: 24px;
+  font-size: 12px;
+}
+.pw-kv {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-bottom: 10px;
+}
+.pw-kv span {
+  display: grid;
+  gap: 2px;
+}
+.pw-kv small {
+  font-size: 11.5px;
+  color: var(--ink3);
+}
+.pw-kv b {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* seller actions */
+.pw-tx {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ac);
+}
+.pw-tx:disabled {
+  color: var(--ink4);
+}
+.pw-addb {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.pw-conf {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  font-size: 12.5px;
+  color: var(--wn);
+  background: var(--wnt);
+  border-bottom: 1px solid var(--ln);
+}
+.pw-conf span {
+  flex: 1;
+}
+.pw-conf .btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  background: var(--dn);
+}
+.pw-msg {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+}
+.pw-tb .pw-msg {
+  margin: 0;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--ln);
+}
+.pw-msg.up {
+  color: var(--up);
+}
+.pw-msg.dn {
+  color: var(--dn);
+}
+.pw-add {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.pw-add .inp {
+  height: 38px;
+  font-size: 14px;
+}
+.pw-add .btn {
+  height: 38px;
+}
+.pw-add .pr-foot {
+  margin: 0;
+}
+
+/* history filter tabs: fit 375px without sideways scroll */
+html[data-pro] .pw-tabs {
+  justify-content: space-between;
+  gap: 6px;
+  overflow-x: hidden;
+}
+html[data-pro] .pw-tabs button {
+  flex: none;
+  font-size: 12px;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+}
+
+/* Lite wallet forms (топап / вывод / выписка) at Pro density */
+html[data-pro] .wl-f {
+  padding: 12px 16px;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+html[data-pro] .wl-f .wl-l {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+html[data-pro] .wl-f .co-note {
+  margin: 2px 0 8px;
+  font-size: 12px;
+}
+html[data-pro] .wl-f .co-l {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ink3);
+}
+html[data-pro] .wl-f .inp {
+  height: 36px;
+  margin-top: 3px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+html[data-pro] .wl-f .co-msg,
+html[data-pro] .wl-f .co-flag,
+html[data-pro] .wl-f .wl-hint {
+  margin: 6px 0 8px;
+  font-size: 12px;
+}
+html[data-pro] .wl-f .wl-mt {
+  margin-top: 8px;
+}
+html[data-pro] .wl-f .btn.l {
+  height: 38px;
+  margin-top: 8px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+html[data-pro] .wl-f .wl-2fa {
+  font-size: 12.5px;
+}
+html[data-pro] .wl-f .wl-2fa small {
+  padding-left: 26px;
+  font-size: 11.5px;
+}
+html[data-pro] .wl-f .p2-seg {
+  margin-bottom: 8px;
+  padding: 2px;
+  border-radius: 8px;
+}
+html[data-pro] .wl-f .p2-seg button {
+  height: 28px;
+  font-size: 12.5px;
+  border-radius: 6px;
+}
+html[data-pro] .wl-f .wl-dates {
+  gap: 8px;
+  margin-bottom: 6px;
+}
+html[data-pro] .wl-f .wl-dates .inp {
+  font-size: 12.5px;
+}
+html[data-pro] .wl-f .wl-kv {
+  gap: 6px 12px;
+  margin: 8px 0;
+}
+html[data-pro] .wl-f .wl-kv dt {
+  font-size: 11.5px;
+}
+html[data-pro] .wl-f .wl-kv dd {
+  font-size: 13px;
+}
+/* «Выписка» period switch sits outside .wl-f: one line per button at 375px */
+html[data-pro] .wl-seg {
+  padding: 2px;
+  border-radius: 8px;
+}
+html[data-pro] .wl-seg button {
+  height: 28px;
+  font-size: 12px;
+  white-space: nowrap;
+  border-radius: 6px;
+}

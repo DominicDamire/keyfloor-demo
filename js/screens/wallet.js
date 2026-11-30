@@ -13,19 +13,27 @@ let flashFor = "";
 let per = "this";
 let from = "", to = "";
 
+/** The last write's result line while the balances it painted stay; Pro's Кошелёк shows it
+ * after Lite's forms return there. Same rule as the card's own line below. @param {any} s */
+export function lastFlash(s) {
+  const key = s.persona + JSON.stringify(s.wallet);
+  if (flashFor === "next") flashFor = key;
+  return flashFor === key ? flash : "";
+}
+
 /** "100", "99,5", "1 000" → micro-USD, NaN when not a number. @param {string} v */
 const parse = (v) => {
   const n = Number(v.replace(/\s/g, "").replace(",", "."));
   return v.trim() && Number.isFinite(n) ? Math.round(n * 1e6) : NaN;
 };
-const W_ST = /** @type {Record<string, [string, string]>} */ ({
+export const W_ST = /** @type {Record<string, [string, string]>} */ ({
   pending: ["ручная проверка", "st-wn"],
   paid: ["отправлено", "st-up"],
   rejected: ["отклонено", "st-mu"],
 });
 
 /** History filter: key, label, ledger kinds. @type {[string, string, string[]][]} */
-const GROUPS = [
+export const GROUPS = [
   ["all", "Все", []],
   ["dep", "Депозиты", ["topup"]],
   ["buy", "Покупки", ["purchase", "charge"]],
