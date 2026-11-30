@@ -8,6 +8,7 @@
 .ad-main{min-width:0;display:flex;flex-direction:column;gap:16px}
 .ad-t h1{margin:0;font-family:var(--font-disp);font-size:26px;line-height:1.1;font-weight:650;letter-spacing:-.02em}
 .ad-t p{margin:6px 0 0;max-width:720px;font-size:14px;color:var(--ink2)}
+.ad-t a{color:var(--ac);font-weight:600;text-decoration:none}
 .ad-bar{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:12px;background:var(--sf);box-shadow:var(--sh-card)}
 .ad-bar span{flex:1;font-size:13.5px;color:var(--ink2)}
 .ad-bar.bad{box-shadow:inset 0 0 0 1.5px var(--dn)}

@@ -1,6 +1,7 @@
 // @ts-check
 // Sim clock: advance() runs due schedule events in time order through every rules file.
-// Sim bar: clock, +1 ч / +1 день / +7 дней, «Войти как», «Сбросить данные».
+// Test sheet «Тест: время и события» (opened from Профиль → «Время и события», or any
+// [data-sim] link): «Войти как», +1 ч / +1 день / +7 дней, events, «Сбросить данные».
 import { RULES } from "./rules/index.js";
 import { dateTime, esc } from "./fmt.js";
 import * as store from "./store.js";
@@ -9,11 +10,11 @@ import { killPrompt } from "./rules/disputes.js";
 export const HOUR = 3600e3;
 export const PERSON = { name: "Кирилл Орлов", ids: [1, 2] };
 
-/** Extra sim bar buttons later slices add (e.g. «Сымитировать запрос»). @type {{label:string, run:(s:any)=>void}[]} */
+/** Extra sheet buttons later slices add (e.g. «Сымитировать запрос»). @type {{label:string, run:(s:any)=>void}[]} */
 // «Убить ключ…» is built in, so the button is there on first render (no late async register)
 const ACTIONS = [{ label: "Убить ключ…", run: killPrompt }];
 
-/** Add a sim bar button; `run` executes inside store.commit. @param {string} label @param {(s:any)=>void} run */
+/** Add a sheet button; `run` executes inside store.commit. @param {string} label @param {(s:any)=>void} run */
 export function registerSimAction(label, run) {
   ACTIONS.push({ label, run });
 }
@@ -82,8 +83,8 @@ export function login(s, id) {
   }
 }
 
-/** Render the sim bar into `el`. @param {HTMLElement} el @param {any} s */
-export function renderSimBar(el, s) {
+/** Render the test sheet (closed until opened) into `el`. @param {HTMLElement} el @param {any} s */
+export function renderSim(el, s) {
   const opts = personas(s).map((g) =>
     `<optgroup label="${esc(g.label)}">${
       g.ids.map((id) =>
@@ -93,22 +94,13 @@ export function renderSimBar(el, s) {
       ).join("")
     }</optgroup>`
   ).join("");
-  // Phone: one quiet line (clock + persona); the rest sits in a bottom sheet (.sim.open).
-  // Wide screens show the sheet as a static side panel (base.css).
   el.innerHTML = `
-    <div class="sim-l">
-      <button class="sim-o" type="button" aria-label="Тест: время и события">Тест · <b id="sim-clock" class="num nw">${
-    dateTime(s.now)
-  }</b></button>
-      <select id="sim-persona" aria-label="Войти как" title="${
-    esc(optionLabel(s, s.persona))
-  }">${opts}</select>
-      <button class="sim-o sim-dn" type="button" aria-hidden="true" tabindex="-1"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-    </div>
     <div class="sim-bd" data-close></div>
     <div class="sim-p" role="dialog" aria-label="Тест: время и события">
       <div class="sim-h"><b>Тест: время и события</b><button class="sim-x" type="button" data-close>Готово</button></div>
-      <div class="sim-k">Время</div>
+      <div class="sim-k">Войти как</div>
+      <label class="sim-who"><span>Сейчас</span><select id="sim-persona" aria-label="Войти как">${opts}</select></label>
+      <div class="sim-k">Время · <span id="sim-clock" class="num nw">${dateTime(s.now)}</span></div>
       <div class="sim-r">
         <button data-adv="h" type="button">+1 ч</button>
         <button data-adv="d" type="button">+1 день</button>
@@ -125,13 +117,17 @@ export function renderSimBar(el, s) {
     </div>`;
 }
 
-/** Wire the sim bar's controls once. @param {HTMLElement} el */
-export function bindSimBar(el) {
+/** Wire the sheet once; any [data-sim] link in the page opens it. @param {HTMLElement} el */
+export function bindSim(el) {
   /** @type {Record<string, number>} */
   const step = { h: HOUR, d: 24 * HOUR, w: 7 * 24 * HOUR };
+  document.addEventListener("click", (e) => {
+    if (!(/** @type {HTMLElement} */ (e.target).closest("[data-sim]"))) return;
+    e.preventDefault();
+    el.classList.add("open");
+  });
   el.addEventListener("click", (e) => {
     const t = /** @type {HTMLElement} */ (e.target);
-    if (t.closest(".sim-o")) return void el.classList.toggle("open");
     if (t.closest("[data-close]")) return void el.classList.remove("open");
     const b = t.closest("button");
     if (!b) return;
@@ -148,6 +144,7 @@ export function bindSimBar(el) {
   el.addEventListener("change", (e) => {
     const t = /** @type {HTMLSelectElement} */ (e.target);
     if (t.id !== "sim-persona") return;
+    el.classList.remove("open");
     const id = t.value === "admin_ops" ? "admin_ops" : Number(t.value);
     store.commit((s) => login(s, id));
   });

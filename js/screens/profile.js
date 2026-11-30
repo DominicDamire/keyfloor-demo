@@ -40,6 +40,8 @@ const MENU = [
     '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6M9 18h3"/>',
   ],
 ];
+/** Option C (30.11): the test controls live only here; [data-sim] opens the sheet (sim.js). */
+const SIM_ROW = ["#", "Время и события", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'];
 const MENU2 = [
   [
     "#/company",
@@ -99,7 +101,9 @@ export function profile(view, s) {
   const n = unread(s);
   const sum = summaries(s);
   const row = (/** @type {string[]} */ [h, l, d]) =>
-    `<a class="li" href="${h}"><span>${ic(d)}</span><b>${l}</b>${
+    `<a class="li" href="${h}"${h === "#" ? ' id="pf-sim" role="button" data-sim' : ""}><span>${
+      ic(d)
+    }</span><b>${l}</b>${
       h === "#/notifications"
         ? `<small><span id="pf-unread" class="unread num"${n ? "" : " hidden"}>${n}</span></small>`
         : `<small>${esc(sum[h] ?? "")}</small>`
@@ -120,7 +124,7 @@ export function profile(view, s) {
     admin ? `<div class="pf-grp">${row(ADMIN_ROW)}</div>` : walletBlock(s)
   }
       <div class="pf-grp">${MENU.map(row).join("")}</div>
-      <div class="pf-grp">${MENU2.map(row).join("")}</div>
+      <div class="pf-grp">${[SIM_ROW, ...MENU2].map(row).join("")}</div>
     </nav>`;
 }
 
@@ -189,6 +193,7 @@ function summaries(s) {
     "#/settings":
       ({ auto: "Авто", lite: "Lite", pro: "Pro" })[/** @type {"auto"} */ (s.lite_pro)] ?? "",
     "#/support": "чат с командой",
+    "#": shortDateTime(s.now).replace(",", ""), // live sim clock, «29 ноя 15:45»
   });
 }
 

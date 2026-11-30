@@ -327,7 +327,7 @@ export function killKey(s, key_id, actor = "admin_ops") {
   return k;
 }
 
-/** AdminSim stand-in until 08a: a sim bar button asks for the key's last 4. @param {any} s */
+/** AdminSim stand-in until 08a: a test sheet button asks for the key's last 4. @param {any} s */
 export function killPrompt(s) {
   const v = globalThis.prompt?.("Убить ключ продавца: последние 4 символа (например T4c8)")?.trim();
   if (!v) return;

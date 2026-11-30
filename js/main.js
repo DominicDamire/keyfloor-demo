@@ -1,9 +1,9 @@
 // @ts-check
 // App shell: hash router (every route pre-registered as [module, export], lazy import()),
-// header, 4-tab bar on roots, «Назад» on pushed screens, banners, sim bar, window.__kf.
+// header, 4-tab bar on roots, «Назад» on pushed screens, banners, test sheet, window.__kf.
 import * as store from "./store.js";
 import { sum } from "./ledger.js";
-import { bindSimBar, renderSimBar } from "./sim.js";
+import { bindSim, renderSim } from "./sim.js";
 import { esc } from "./fmt.js";
 import * as tg from "./tg.js";
 
@@ -103,7 +103,7 @@ async function render() {
   const my = ++token;
   if (kf.route !== hash) $("view").replaceChildren(); // drop the old screen while the module loads
   document.documentElement.toggleAttribute("data-admin", hash.startsWith("#/admin"));
-  renderSimBar($("sim"), s);
+  renderSim($("sim"), s);
 
   const u = s.users.find((/** @type {any} */ x) => x.user_id === s.persona);
   const ban = $("banner");
@@ -155,7 +155,7 @@ function main() {
     n.textContent = store.RESEED_NOTICE;
     n.hidden = false;
   }
-  bindSimBar($("sim"));
+  bindSim($("sim"));
   $("ah").addEventListener("click", (e) => {
     if (/** @type {HTMLElement} */ (e.target).closest("[data-back]")) {
       e.preventDefault();
