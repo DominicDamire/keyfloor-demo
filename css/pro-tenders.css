@@ -85,6 +85,17 @@
   white-space: normal;
   line-height: 1.2;
 }
+/* tender model line wraps in full; only the company name may end in … */
+.pt-tr .pt-n small.pt-ws {
+  align-items: flex-start;
+  overflow: visible;
+}
+.pt-ws .pt-el {
+  overflow: visible;
+  white-space: normal;
+  line-height: 1.2;
+}
+.pt-tr:not(.pt-h),
 .pt-lr:not(.pt-h) {
   height: auto;
   min-height: 52px;

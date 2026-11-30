@@ -128,7 +128,7 @@ export function tenders(view, s) {
         `<a class="pt-tr" role="row" href="#/tender?id=${t.id}" data-id="${t.id}">
         <span class="pt-n" role="cell"><b class="nw">${
           esc(companyName(userOf(s, t.user_id)))
-        }</b><small class="nw">${lg(logo(t.model))}<span class="pt-el">${
+        }</b><small class="pt-ws">${lg(logo(t.model))}<span class="pt-el" data-model>${
           esc(label(s, t.model))
         } · ${code(t)}</span></small></span>
         ${cell(t.max_pct + "%", usd(t.volume_usd), " data-max")}
