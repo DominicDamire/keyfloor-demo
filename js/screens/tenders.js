@@ -1,28 +1,17 @@
 // @ts-check
 // Тендеры: root list (Открытые / Мои / Закрытые, model filter, empty state), detail (cancel,
 // bids, pick), create, bid, and «Мои тендеры и ставки». Statuses are plain coloured text.
-import { bal } from "../ledger.js";
+// Data: the core's /tenders, /orders, /keys, /wallet, /cabinet via ctx.call / snapshot (slice 6).
 import { esc, money, shortDateTime } from "../fmt.js";
 import { D, quote } from "../rules/core.js";
-import { keyLoad, shopName, usd } from "../rules/orders.js";
-import {
-  activeBids,
-  bidError,
-  bidKeys,
-  cancel,
-  code,
-  companyName,
-  create as createTender,
-  createError,
-  findTender,
-  pick,
-  pickError,
-  placeBid,
-  providerOf,
-  withdraw,
-} from "../rules/tenders.js";
+import { shopName, usd } from "../rules/orders.js";
+import { activeBids, code, companyName, findTender, providerOf } from "../rules/tenders.js";
 import { av, ICON, model } from "./p2p.js";
-import { myIds } from "./profile.js";
+import { myIds as groupIds } from "./profile.js";
+
+/** Ids the viewer acts as: the core knows only the caller; the local demo the person group.
+ * @param {any} s */
+const myIds = (s) => s.mode === "api" ? [s.persona] : groupIds(s);
 
 const DAY = 86400e3, MSK = 3 * 3600e3;
 /** @param {any} s @param {number} id */
@@ -43,14 +32,23 @@ function showErr(el, msg) {
   el.innerHTML = msg ? `${ICON.warn}<span>${esc(msg)}</span>` : "";
   el.hidden = !msg;
 }
-/** Run a mutation; a refusal shows its text and leaves state untouched. @param {any} ctx @param {HTMLElement} err @param {(s:any)=>any} fn */
-function run(ctx, err, fn) {
-  try {
-    return ctx.commit(fn) ?? true;
-  } catch (e) {
-    showErr(err, /** @type {Error} */ (e).message);
-    return null;
-  }
+/** A write for one rendered screen: one at a time (a double tap must not post twice), a refusal
+ * shows the server's text. Busy stays on after a success: the screen is re-rendered anyway.
+ * @param {any} ctx @param {HTMLElement} err */
+function sender(ctx, err) {
+  let busy = false;
+  /** @param {string} path @param {any} [body] */
+  return async (path, body = {}) => {
+    if (busy) return null;
+    busy = true;
+    try {
+      return await ctx.call("POST", path, body);
+    } catch (e) {
+      busy = false;
+      showErr(err, /** @type {Error} */ (e).message);
+      return null;
+    }
+  };
 }
 
 /** Sim-time countdown: «20 ч 15 мин», «1 д 18 ч». @param {any} s @param {string} iso */
@@ -98,9 +96,14 @@ function company(s, t, st = true) {
     u.is_company ? '<span class="tn-tag nw">Компания</span>' : ""
   }</span><span class="sp"></span>${st ? statusWord(s, t) : ""}</div>`;
 }
-/** @param {any} t */
+/** The core shows a seller only his own bid plus bids_count. CONTRACT GAP: bids_count also
+ * counts withdrawn bids (no active count in that view). @param {any} t */
 const bidCount = (t) =>
-  ["open", "picking"].includes(t.status) ? activeBids(t).length : t.bids.length;
+  t.bids_count > t.bids.length
+    ? t.bids_count
+    : ["open", "picking"].includes(t.status)
+    ? activeBids(t).length
+    : t.bids.length;
 /** @param {[string, string, string?][]} cells */
 const three = (cells) =>
   `<div class="p2-3">${
@@ -238,13 +241,13 @@ export function detail(view, s, ctx) {
   view.innerHTML = top + (owner ? ownerPart(s, t) : sellerPart(s, t, ids)) + errBox("tn-err") +
     '<div class="p2-pad"></div>' + ownerCta(t, owner) + sellerCta(t, ids, owner);
   const err = /** @type {HTMLElement} */ (view.querySelector("#tn-err"));
-  const me = owner ? t.user_id : null;
-  view.querySelector("#tn-cancel")?.addEventListener("click", () => {
-    run(ctx, err, (x) => cancel(x, /** @type {number} */ (me), t.id));
+  const send = sender(ctx, err);
+  view.querySelector("#tn-cancel")?.addEventListener("click", async () => {
+    if (await send(`/tenders/${t.id}/cancel`)) ctx.render();
   });
-  view.querySelector("#tn-withdraw")?.addEventListener("click", (e) => {
+  view.querySelector("#tn-withdraw")?.addEventListener("click", async (e) => {
     const b = /** @type {HTMLElement} */ (e.currentTarget);
-    run(ctx, err, (x) => withdraw(x, Number(b.dataset.uid), t.id, Number(b.dataset.bid)));
+    if (await send(`/tenders/${t.id}/bids/${b.dataset.bid}/withdraw`)) ctx.render();
   });
   const boxes = /** @type {HTMLInputElement[]} */ ([...view.querySelectorAll("[data-pick]")]);
   if (!boxes.length) return;
@@ -276,11 +279,12 @@ export function detail(view, s, ctx) {
   };
   boxes.forEach((b) => b.onchange = upd);
   upd();
-  go.onclick = () => {
-    const ch = chosen();
-    const msg = pickError(s, t.user_id, t, ch);
-    if (msg) return showErr(err, msg);
-    if (run(ctx, err, (x) => pick(x, t.user_id, t.id, ch))) scrollTo(0, 0);
+  go.onclick = async () => {
+    // the reply's pz_ tokens are not shown here (as before): «Токен выдан» on each order card
+    if (await send(`/tenders/${t.id}/pick`, { ids: chosen() })) {
+      scrollTo(0, 0);
+      ctx.render();
+    }
   };
 }
 
@@ -389,10 +393,12 @@ function resultPart(s, t) {
 /** @param {any} s @param {any} t @param {(number|string)[]} ids */
 function sellerPart(s, t, ids) {
   const mine = t.bids.filter((/** @type {any} */ b) => ids.includes(b.user_id)).at(-1);
-  const others = activeBids(t).filter((/** @type {any} */ b) => !ids.includes(b.user_id)).length;
+  const others = t.bids_count > t.bids.length
+    ? t.bids_count - t.bids.length // the core hides other bids (gap: withdrawn ones count too)
+    : activeBids(t).filter((/** @type {any} */ b) => !ids.includes(b.user_id)).length;
   const head = `<p class="tn-note">Ставок ${bidCount(t)} · чужие % скрыты</p>`;
   if (!mine) return head;
-  const k = s.seller_keys.find((/** @type {any} */ x) => x.id === mine.seller_key_id);
+  const k = s.keys?.find((/** @type {any} */ x) => x.id === mine.seller_key_id);
   const o = mine.order_id ? s.orders.find((/** @type {any} */ x) => x.id === mine.order_id) : null;
   return `<div class="card tn-my" id="tn-my">
     <div class="tn-co"><b>Моя ставка</b><span class="sp"></span><span id="tn-my-st">${
@@ -418,7 +424,7 @@ function sellerPart(s, t, ids) {
     </dl>
     ${
     mine.status === "active" && t.status === "open"
-      ? `<button id="tn-withdraw" class="btn p2-ghost tn-wd" type="button" data-bid="${mine.id}" data-uid="${mine.user_id}">Отозвать ставку</button>`
+      ? `<button id="tn-withdraw" class="btn p2-ghost tn-wd" type="button" data-bid="${mine.id}">Отозвать ставку</button>`
       : ""
   }</div><p class="tn-note">Других ставок: ${others}</p>`;
 }
@@ -446,10 +452,9 @@ const localMsk = (ms) => new Date(ms + MSK).toISOString().slice(0, 16);
 
 /** @param {HTMLElement} view @param {any} s @param {any} ctx */
 export function create(view, s, ctx) {
-  const uid = /** @type {number} */ (myIds(s)[0]);
   const admin = s.persona === "admin_ops";
-  const av0 = admin ? 0 : bal(s, `user:${uid}:available`);
-  const fr0 = admin ? 0 : bal(s, `user:${uid}:frozen`);
+  const av0 = admin ? 0 : s.wallet?.available ?? 0;
+  const fr0 = admin ? 0 : s.wallet?.frozen ?? 0;
   view.innerHTML = `
     <label class="co-l p2-lab" for="tc-model">Модель</label>
     <select id="tc-model" class="inp tn-sel">${
@@ -520,11 +525,9 @@ export function create(view, s, ctx) {
   view.querySelectorAll("input,select").forEach((el) => el.addEventListener("input", upd));
   upd();
   go.disabled = admin || ctx.banned;
-  go.onclick = () => {
-    const x = f();
-    const msg = createError(s, uid, x);
-    if (msg) return showErr(err, msg);
-    const t = run(ctx, err, (st) => createTender(st, uid, x));
+  const send = sender(ctx, err);
+  go.onclick = async () => {
+    const t = await send("/tenders", f());
     if (t) location.hash = `#/tender?id=${t.id}`;
   };
 }
@@ -549,7 +552,7 @@ export function bid(view, s, ctx) {
     code(t)
   } · до ${t.max_pct}%</small></div>
     <p class="tn-sub num">Объём ${usd(t.volume_usd)} · ставок ${
-    activeBids(t).length
+    bidCount(t)
   } · чужие % скрыты</p></div>`;
   if (!u) {
     view.innerHTML = head +
@@ -557,10 +560,9 @@ export function bid(view, s, ctx) {
     return;
   }
   const prov = providerOf(s, t.model);
-  const all = s.seller_keys.filter((/** @type {any} */ k) =>
-    k.user_id === u.user_id && k.provider === prov
-  );
-  const ok = bidKeys(s, u.user_id, t.model);
+  // /keys = the bidder's own keys (local: the shop of the person group, as sellerOf)
+  const all = s.keys.filter((/** @type {any} */ k) => k.provider === prov);
+  const ok = all.filter((/** @type {any} */ k) => k.status === "active" && k.checked_at);
   if (!ok.length) {
     view.innerHTML = head +
       `<div class="p2-err" id="tb-nokey">${ICON.warn}<span>Нет ключа ${
@@ -568,9 +570,9 @@ export function bid(view, s, ctx) {
       }: добавьте ключ</span></div><a class="btn l" href="#/seller" id="tb-addkey">Добавить ключ</a>`;
     return;
   }
-  const load = (/** @type {any} */ k) => keyLoad(s, k.id);
+  const load = (/** @type {any} */ k) => k.load;
   const first = [...ok].sort((a, b) => load(a) - load(b))[0];
-  const a0 = bal(s, `user:${u.user_id}:available`);
+  const a0 = s.cabinet?.available ?? 0; // the bidder's Доступно (local: the shop's, as sellerOf)
   view.innerHTML = head + `
     <div class="tn-2">
       <span><label class="co-l p2-lab" for="tb-pct">Ваш %</label>
@@ -636,13 +638,12 @@ export function bid(view, s, ctx) {
   view.querySelectorAll("input").forEach((el) => el.addEventListener("input", upd));
   upd();
   go.disabled = ctx.banned;
-  go.onclick = () => {
+  const send = sender(ctx, err);
+  go.onclick = async () => {
     const x = f();
-    const msg = bidError(s, u.user_id, t, x);
-    if (msg) return showErr(err, msg);
-    if (run(ctx, err, (st) => placeBid(st, u.user_id, t.id, x))) {
-      location.hash = `#/tender?id=${t.id}`;
-    }
+    // no key ticked: Number(undefined) is NaN and the core 422s «Проверьте поля»
+    if (!Number.isInteger(x.seller_key_id)) return showErr(err, "Выберите ключ");
+    if (await send(`/tenders/${t.id}/bids`, x)) location.hash = `#/tender?id=${t.id}`;
   };
 }
 

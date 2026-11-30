@@ -194,7 +194,7 @@ const ym = (y, m) => {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01`;
 };
 
-/** This or last month at the sim clock: {from, to} in ms. @param {any} s @param {0|-1} shift */
+/** A month at the sim clock, `shift` months back (0 = this): {from, to} in ms. @param {any} s @param {number} shift */
 export function monthPeriod(s, shift) {
   const d = new Date(Date.parse(s.now) + 3 * 3600e3);
   const y = d.getUTCFullYear(), m = d.getUTCMonth() + shift;

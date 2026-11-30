@@ -297,14 +297,8 @@ function statementView(view, s, ctx) {
   const today = new Date(Date.parse(s.now) + 3 * 3600e3).toISOString().slice(0, 10);
   from ||= today.slice(0, 8) + "01";
   to ||= today;
-  // CONTRACT GAP: GET /statement?shift=0|-1 answers 422 (a Literal[0, -1] query param never
-  // matches the string "0"), so this / last month go as from/to: the MSK month of s.now.
-  const d = new Date(Date.parse(s.now) + 3 * 3600e3);
-  const mo = d.getUTCMonth() + (per === "last" ? -1 : 0);
-  const ymd = (/** @type {number} */ day) =>
-    new Date(Date.UTC(d.getUTCFullYear(), mo + (day ? 0 : 1), day)).toISOString().slice(0, 10);
   const qs = "/statement?" +
-    new URLSearchParams(per === "custom" ? { from, to } : { from: ymd(1), to: ymd(0) });
+    new URLSearchParams(per === "custom" ? { from, to } : { shift: per === "last" ? "-1" : "0" });
   const my = ++stReq;
   ctx.call("GET", qs).then(
     (/** @type {any} */ st) => paintStatement(view, s, ctx, my, qs, st, ""),

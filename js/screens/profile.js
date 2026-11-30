@@ -73,13 +73,6 @@ export const myIds = (s) => PERSON.ids.includes(s.persona) ? PERSON.ids : [s.per
 /** @param {any} s @param {number|string} id */
 const userOf = (s, id) => s.users.find((/** @type {any} */ u) => u.user_id === id);
 
-/** @param {any} s */
-const unread = (s) => {
-  const ids = myIds(s);
-  return s.notifications.filter((/** @type {any} */ n) => ids.includes(n.user_id) && !n.read)
-    .length;
-};
-
 /** @param {HTMLElement} view @param {any} s */
 export function profile(view, s) {
   const admin = s.persona === "admin_ops";
@@ -98,7 +91,7 @@ export function profile(view, s) {
   const bg = admin || s.persona === 1 ? "var(--act)" : u.avatar_bg;
   const fg = admin || s.persona === 1 ? "var(--ac)" : "var(--ink)";
   const company = u?.is_company && u.company_name ? u.company_name : "";
-  const n = unread(s);
+  const n = s.unread; // GET /notifications: the feed's own unread count
   const sum = summaries(s);
   const row = (/** @type {string[]} */ [h, l, d]) =>
     `<a class="li" href="${h}"${h === "#" ? ' id="pf-sim" role="button" data-sim' : ""}><span>${
@@ -268,11 +261,19 @@ export function company(view, s, ctx) {
   });
 }
 
-/** «Уведомления»: newest first; a tap marks read and follows href. @param {HTMLElement} view @param {any} s */
-export function notifications(view, s) {
-  const list = s.notifications; // GET /notifications: the caller's feed, newest first
+/** One write at a time: a tap while a mark-read is on the wire does nothing. */
+let busy = false;
+
+/** «Уведомления»: newest first; a tap marks read and follows href. API mode adds «Прочитать все».
+ * @param {HTMLElement} view @param {any} s @param {any} ctx */
+export function notifications(view, s, ctx) {
+  const list = s.notifications ?? []; // GET /notifications (admin_ops: 403 → none)
   view.innerHTML = list.length
-    ? `<div class="card nf">${
+    ? `${
+      s.mode === "api" && s.unread
+        ? `<div class="h2"><h3>Новых <span class="num" id="nf-n">${s.unread}</span></h3><button type="button" class="lk" id="nf-all">Прочитать все</button></div>`
+        : ""
+    }<div class="card nf">${
       list.map((/** @type {any} */ n) =>
         `<a href="${esc(n.href ?? "#/profile")}" data-id="${n.id}"${
           n.read ? "" : ' class="new"'
@@ -282,15 +283,32 @@ export function notifications(view, s) {
       ).join("")
     }</div>`
     : `<div class="stub"><p>Уведомлений пока нет.</p></div>`;
-  view.querySelector(".nf")?.addEventListener("click", (e) => {
+  view.querySelector(".nf")?.addEventListener("click", async (e) => {
     const a = /** @type {HTMLAnchorElement|null} */ (
       /** @type {HTMLElement} */ (e.target).closest("a[data-id]")
     );
     if (!a) return;
     e.preventDefault();
-    const id = Number(a.dataset.id);
+    if (busy) return;
+    busy = true;
     const href = a.getAttribute("href") ?? "#/profile";
-    markRead(id);
+    // ponytail: a refused mark-read still follows the link (the dot stays, nothing else is lost)
+    await (a.classList.contains("new") ? markRead(Number(a.dataset.id)) : null)?.catch(() => {});
+    busy = false;
     location.hash = href;
+  });
+  view.querySelector("#nf-all")?.addEventListener("click", async (e) => {
+    const b = /** @type {HTMLButtonElement} */ (e.currentTarget);
+    if (busy) return;
+    busy = b.disabled = true;
+    try {
+      await ctx.call("POST", "/notifications/read", {});
+      ctx.render();
+    } catch (err) {
+      b.textContent = /** @type {Error} */ (err).message;
+      b.disabled = false;
+    } finally {
+      busy = false;
+    }
   });
 }

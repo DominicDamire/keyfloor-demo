@@ -14,9 +14,14 @@ const BASE = { me: "/me", users: "/users", personas: "/personas" };
  * reads is not on the core yet: in API mode it shows «Скоро». ":x" = the hash param x.
  * @type {Record<string, [string, string, string, boolean?, Record<string, string>?]>} */
 export const ROUTES = {
-  "#/p2p": ["p2p", "p2p", "П2П", true, { sell_ads: "/sell_ads", wallet: "/wallet" }],
-  "#/tenders": ["tenders", "tenders", "Тендеры", true],
-  "#/auction": ["auction", "auction", "Аукцион", true],
+  "#/p2p": ["p2p", "p2p", "П2П", true, {
+    sell_ads: "/sell_ads",
+    wallet: "/wallet",
+    buy_ads: "/buy_ads", // slice 5: the «Продать» side
+    cabinet: "/cabinet",
+  }],
+  "#/tenders": ["tenders", "tenders", "Тендеры", true, { tenders: "/tenders" }], // slice 6
+  "#/auction": ["auction", "auction", "Аукцион", true, { lots: "/lots" }], // slice 6
   "#/profile": ["profile", "profile", "Профиль", true, {
     wallet: "/wallet",
     orders: "/orders",
@@ -28,6 +33,7 @@ export const ROUTES = {
     wallet: "/wallet",
     history: "/history",
     orders: "/orders",
+    withdrawals: "/withdrawals",
   }],
   "#/orders": ["p2p", "orders", "Мои заказы", false, { orders: "/orders" }],
   "#/buy": ["p2p", "buy", "Покупка", false, {
@@ -37,20 +43,40 @@ export const ROUTES = {
   }],
   "#/order": ["p2p", "order", "Заказ", false, {
     order: "/orders/:id",
+    sell_ads: "/sell_ads", // «Ключ продавца» ••••last4 · tier (M5)
     disputes: "/disputes?status=all", // slice 4: the «Спор» row
   }],
-  "#/buyads": ["buyads", "buyads", "Объявления на покупку"],
-  "#/sell": ["buyads", "sellTo", "Продать"],
-  "#/buyad-new": ["buyads", "post", "Объявление на покупку"],
+  // ---- slice 5: buy ads ----
+  "#/buyads": ["buyads", "buyads", "Объявления на покупку", false, {
+    buy_ads: "/buy_ads",
+    wallet: "/wallet",
+    orders: "/orders",
+  }],
+  "#/sell": ["buyads", "sellTo", "Продать", false, { buy_ads: "/buy_ads", cabinet: "/cabinet" }],
+  "#/buyad-new": ["buyads", "post", "Объявление на покупку", false, {
+    wallet: "/wallet",
+    sell_ads: "/sell_ads",
+  }],
+  // ---- end slice 5 ----
   "#/my-ads": ["seller", "myAds", "Мои объявления", false, { cabinet: "/cabinet" }],
   "#/seller": ["seller", "cabinet", "Кабинет продавца", false, {
     cabinet: "/cabinet",
     keys: "/keys",
+    withdrawals: "/withdrawals",
   }],
-  "#/my-tenders": ["tenders", "mine", "Мои тендеры и ставки"],
-  "#/tender": ["tenders", "detail", "Тендер"],
-  "#/tender/new": ["tenders", "create", "Новый тендер"],
-  "#/tender/bid": ["tenders", "bid", "Ставка"],
+  // ---- slice 6: tenders (auction routes below) ----
+  "#/my-tenders": ["tenders", "mine", "Мои тендеры и ставки", false, { tenders: "/tenders" }],
+  "#/tender": ["tenders", "detail", "Тендер", false, {
+    tenders: "/tenders",
+    orders: "/orders",
+    keys: "/keys",
+  }],
+  "#/tender/new": ["tenders", "create", "Новый тендер", false, { wallet: "/wallet" }],
+  "#/tender/bid": ["tenders", "bid", "Ставка", false, {
+    tenders: "/tenders",
+    keys: "/keys",
+    cabinet: "/cabinet",
+  }],
   "#/company": ["profile", "company", "Компания"],
   "#/badges": ["profile", "badges", "Бейджи"],
   "#/check": ["seller", "checkKey", "Проверить ключ", false, {}],
@@ -66,8 +92,12 @@ export const ROUTES = {
   }],
   "#/admin": ["admin-settings", "adminSettings", "Настройки площадки"],
   "#/admin/ops": ["admin-ops", "adminOps", "Операции"],
-  "#/lot": ["auction", "lot", "Лот"],
-  "#/lot-new": ["auction", "create", "Выставить лот"],
+  // ---- slice 6: auction ----
+  "#/lot": ["auction", "lot", "Лот", false, { lots: "/lots", wallet: "/wallet" }],
+  "#/lot-new": ["auction", "create", "Выставить лот", false, {
+    keys: "/keys",
+    cabinet: "/cabinet",
+  }],
 };
 const DEFAULT = "#/p2p";
 /** One line under «Скоро» so a stub still says what will live there. @type {Record<string, string>} */
@@ -132,7 +162,13 @@ async function render() {
   const hash = routeOf(location.hash);
   const [mod, exp, title, root, reads] = ROUTES[hash];
   const my = ++token;
-  if (kf.route !== hash) $("view").replaceChildren(); // drop the old screen while the module loads
+  if (kf.route !== hash) {
+    // drop the old screen while the module loads; #view outlives screens, so its handlers too
+    // (#/orders' onclick would redraw «Мои заказы» over a Тендеры tab tap)
+    const v = $("view");
+    v.replaceChildren();
+    v.onclick = v.oninput = null;
+  }
   const later = api.mode === "api" && !reads;
   /** @type {any} */
   let s;
@@ -225,7 +261,12 @@ async function main() {
     render();
   });
   tg.ready();
-  render().then(() => (kf.ready = true));
+  await render();
 }
 
-main();
+// ready either way: a failed boot shows why instead of hanging the e2e wait for 30 s
+main().catch((e) => {
+  $("view").innerHTML = `<div class="stub"><b>Приложение не запустилось</b><p>${
+    esc(/** @type {Error} */ (e)?.message ?? String(e))
+  }</p></div>`;
+}).finally(() => (kf.ready = true));

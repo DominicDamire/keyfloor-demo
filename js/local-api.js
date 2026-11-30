@@ -10,6 +10,7 @@ import { history, wallet } from "./rules/wallet.js";
 // slice 2
 import {
   customPeriod,
+  monthPeriod,
   receipt,
   requestWithdrawal,
   statement,
@@ -29,6 +30,26 @@ import {
 } from "./rules/seller.js";
 import { openDispute, roleOf, sendMessage, view as chatView } from "./rules/disputes.js";
 import { esc } from "./fmt.js";
+// slice 5
+import {
+  buyerOf,
+  cancelAd,
+  listBuyAds,
+  pauseAd,
+  postAd,
+  resumeAd,
+  sell as sellInto,
+} from "./rules/buyads.js";
+// slice 6
+import {
+  cancel as cancelTender,
+  create as createTender,
+  findTender,
+  pick,
+  placeBid,
+  withdraw,
+} from "./rules/tenders.js";
+import { bid as lotBid, cancelLot, createLot, minBid, shortfall } from "./rules/auction.js";
 
 /** A refusal: `message` is the KeyFloor text to show as is. */
 export class ApiError extends Error {
@@ -71,6 +92,14 @@ const lineOut = (m, role) => {
 const seesDispute = (s, d) => {
   const o = s.orders.find((/** @type {any} */ x) => x.id === d.order_id);
   return !!o && roleOf(s, s.persona, o) !== "none";
+};
+
+/** The caller's feed as the core's M5 reply: newest first + the unread count (the person group
+ * shares one, as the profile badge). @param {any} s */
+const notes = (s) => {
+  const ids = PERSON.ids.includes(s.persona) ? PERSON.ids : [s.persona];
+  const items = s.notifications.filter((/** @type {any} */ n) => ids.includes(n.user_id)).reverse();
+  return { items, unread: items.filter((/** @type {any} */ n) => !n.read).length };
 };
 
 /** @param {any} s */
@@ -125,8 +154,20 @@ const ROUTES = [
     true,
     (s, b) => requestWithdrawal(s, s.persona, b.amount, b.network, b.address),
   ],
+  // ponytail: local answers the raw rows (screens filter by user_id); the core the caller's only
+  ["GET", /^\/withdrawals$/, false, (s) => s.withdrawals],
   ["GET", /^\/statement$/, false, (s, _b, q) => {
-    const st = statement(s, s.persona, customPeriod(q.get("from") ?? "", q.get("to") ?? ""));
+    const sh = q.get("shift");
+    if (sh !== null && !(/^-?\d+$/.test(sh) && Number(sh) >= -120 && Number(sh) <= 0)) {
+      throw new ApiError(422, "Проверьте поля"); // the core: shift is an int in -120..0
+    }
+    const st = statement(
+      s,
+      s.persona,
+      sh === null
+        ? customPeriod(q.get("from") ?? "", q.get("to") ?? "")
+        : monthPeriod(s, Number(sh)),
+    );
     return q.get("csv") === "1" ? statementCsv(st) : st;
   }],
   // ponytail: local has no auth wall, so any finished order (the core: the caller's only)
@@ -210,11 +251,108 @@ const ROUTES = [
     return d;
   }],
   // the caller's feed, newest first (the person group shares one, as the profile badge)
-  ["GET", /^\/notifications$/, false, (s) => {
+  ["GET", /^\/notifications$/, false, notes],
+  // M5: mark one / all read; only the feed's own rows (someone else's or unknown → 404)
+  ["POST", /^\/notifications\/(\d+)\/read$/, true, (s, _b, _q, m) => {
+    const n = notes(s).items.find((/** @type {any} */ x) => x.id === Number(m[1]));
+    if (!n) throw notFound();
+    s.notifications.find((/** @type {any} */ x) => x.id === n.id).read = true;
+    return notes(s);
+  }],
+  ["POST", /^\/notifications\/read$/, true, (s) => {
+    const ids = notes(s).items.map((/** @type {any} */ x) => x.id);
+    for (const n of s.notifications) if (ids.includes(n.id)) n.read = true;
+    return notes(s);
+  }],
+  // ---- slice 5: buy ads ----
+  // Local only: persona 1 posts as k_orlov (buyerOf) and sells as kirill_tokens (sellerOf);
+  // `mine` is the person group's (the core: the caller's own, user_id === who).
+  ["GET", /^\/buy_ads$/, false, (s) => {
     const ids = PERSON.ids.includes(s.persona) ? PERSON.ids : [s.persona];
-    return s.notifications.filter((/** @type {any} */ n) => ids.includes(n.user_id)).reverse();
+    return {
+      ads: listBuyAds(s),
+      mine: s.buy_ads.filter((/** @type {any} */ a) => ids.includes(a.user_id)),
+    };
+  }],
+  ["POST", /^\/buy_ads$/, true, (s, b) => postAd(s, /** @type {number} */ (buyerOf(s)), b)],
+  ["POST", /^\/buy_ads\/(\d+)\/sell$/, true, (s, b, _q, m) => {
+    const { token: _, ...o } = orderOut(
+      s,
+      sellInto(s, sellerOf(s), Number(m[1]), b.v, b.seller_key_id),
+    ); // the token goes to the buyer, not the seller (as the core)
+    return { order: o };
+  }],
+  [
+    "POST",
+    /^\/buy_ads\/(\d+)\/pause$/,
+    true,
+    (s, _b, _q, m) => pauseAd(s, s.persona, Number(m[1])),
+  ],
+  [
+    "POST",
+    /^\/buy_ads\/(\d+)\/resume$/,
+    true,
+    (s, _b, _q, m) => resumeAd(s, s.persona, Number(m[1])),
+  ],
+  [
+    "POST",
+    /^\/buy_ads\/(\d+)\/cancel$/,
+    true,
+    (s, _b, _q, m) => cancelAd(s, s.persona, Number(m[1])),
+  ],
+  // ---- slice 6: tenders, auction ----
+  // Local only, as on the Pages demo: the person group (1 @k_orlov + 2 kirill_tokens) acts as one
+  // (sellerOf for bids and lots, asMe for its own tenders); the core: the caller only. Raw rows,
+  // no visibility filter (the core: open + the caller's own; bidder ids hidden on lots).
+  ["POST", /^\/tenders$/, true, (s, b) => createTender(s, /** @type {number} */ (buyerOf(s)), b)],
+  ["POST", /^\/tenders\/(\d+)\/cancel$/, true, (s, _b, _q, m) => {
+    const n = Number(m[1]);
+    cancelTender(s, asMe(s, findTender(s, n)?.user_id), n);
+    return findTender(s, n);
+  }],
+  [
+    "POST",
+    /^\/tenders\/(\d+)\/bids$/,
+    true,
+    (s, b, _q, m) => placeBid(s, sellerOf(s), Number(m[1]), b),
+  ],
+  ["POST", /^\/tenders\/(\d+)\/bids\/(\d+)\/withdraw$/, true, (s, _b, _q, m) => {
+    const n = Number(m[1]), id = Number(m[2]);
+    const b = findTender(s, n)?.bids.find((/** @type {any} */ x) => x.id === id);
+    withdraw(s, asMe(s, b?.user_id), n, id);
+    return b;
+  }],
+  ["POST", /^\/tenders\/(\d+)\/pick$/, true, (s, b, _q, m) => {
+    const n = Number(m[1]);
+    const os = pick(s, asMe(s, findTender(s, n)?.user_id), n, b.ids);
+    return { orders: os.map((/** @type {any} */ o) => ({ ...orderOut(s, o), token: o.token })) };
+  }],
+  ["GET", /^\/lots$/, false, (s) => s.lots.map((/** @type {any} */ l) => lotOut(s, l))],
+  ["POST", /^\/lots$/, true, (s, b) => lotOut(s, createLot(s, sellerOf(s), b))],
+  ["POST", /^\/lots\/(\d+)\/bids$/, true, (s, b, _q, m) => {
+    lotBid(s, s.persona, "lot:" + m[1], b.pct, { topup: !!b.topup });
+    return lotOut(s, findLot(s, m[1]));
+  }],
+  ["POST", /^\/lots\/(\d+)\/cancel$/, true, (s, _b, _q, m) => {
+    cancelLot(s, s.persona, "lot:" + m[1]);
+    return lotOut(s, findLot(s, m[1]));
   }],
 ];
+
+/** The person group owns each other's tenders and bids (as myIds); else the caller.
+ * @param {any} s @param {number} [uid] */
+const asMe = (s, uid) =>
+  uid !== undefined && PERSON.ids.includes(s.persona) && PERSON.ids.includes(uid) ? uid : s.persona;
+/** @param {any} s @param {string} n */
+const findLot = (s, n) => s.lots.find((/** @type {any} */ l) => l.id === "lot:" + n);
+/** Same fields as the core's lot_view: + min_bid, the caller's shortfall, bids with `mine`.
+ * @param {any} s @param {any} l */
+const lotOut = (s, l) => ({
+  ...l,
+  bids: l.bids.map((/** @type {any} */ b) => ({ ...b, mine: b.user_id === s.persona })),
+  min_bid: minBid(s, l),
+  shortfall: s.persona === "admin_ops" ? null : shortfall(s, s.persona, l, minBid(s, l)),
+});
 
 /**
  * @param {string} method @param {string} path @param {any} [body]

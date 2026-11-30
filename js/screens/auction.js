@@ -1,23 +1,12 @@
 // @ts-check
 // Аукцион root (open lots + finished), lot detail (bid history, bid form, cancel, win) and
 // «Выставить лот». Board: Auction.dc.html. Times are sim time; nothing ticks on wall time.
-import { bal } from "../ledger.js";
+// Data: the core's /lots (min_bid, shortfall, bids with `mine`), /wallet, /keys, /cabinet via
+// ctx.call / snapshot (slice 6). Lot ends run on the core clock; the screen only re-reads.
 import { esc, money, shortDateTime } from "../fmt.js";
 import { ctaLabel, D, quote } from "../rules/core.js";
 import { usd } from "../rules/orders.js";
-import {
-  bid,
-  bidError,
-  cancelLot,
-  code,
-  createLot,
-  HOURS,
-  leader,
-  lotError,
-  minBid,
-  shortfall,
-  timeLeft,
-} from "../rules/auction.js";
+import { code, HOURS, leader, timeLeft } from "../rules/auction.js";
 
 const MSK = 3 * 3600e3;
 const LOGOS = [["gpt", "openai"], ["claude", "claude"], ["gemini", "gemini"], ["llama", "meta"]];
@@ -40,10 +29,12 @@ const pl = (n, [one, few, many]) => {
 const bidsTxt = (/** @type {number} */ n) =>
   n ? `${n} ${pl(n, ["ставка", "ставки", "ставок"])}` : "нет ставок";
 const HLABEL = (/** @type {number} */ h) => h === 72 ? "3 дня" : `${h} ч`;
-/** Buyers see bidders masked: nik***3; the viewer sees «Вы». @param {any} s @param {number} id */
-const who = (s, id) => {
-  if (id === s.persona) return "Вы";
-  const n = userOf(s, id).username;
+/** Buyers see bidders masked: nik***3; the viewer sees «Вы». CONTRACT GAP: the core sends no
+ * bidder ids on lots (only `mine`), so there the others show as •••. @param {any} s @param {any} b */
+const who = (s, b) => {
+  if (b.mine) return "Вы";
+  const n = userOf(s, b.user_id)?.username;
+  if (!n) return "•••";
   return n.length > 4 ? `${n.slice(0, 3)}***${n.at(-1)}` : `${n[0]}***${n.at(-1)}`;
 };
 const hms = (/** @type {string} */ iso) =>
@@ -71,9 +62,10 @@ const topBid = (l) =>
   leader(l) ?? l.bids.find((/** @type {any} */ b) => b.status === "won") ?? null;
 const BID_ST = { leading: "лидер", outbid: "перебита", won: "победила" };
 const params = () => new URLSearchParams(location.hash.split("?")[1] ?? "");
-/** The seller id the viewer posts as: own shop for the person group. @param {any} s */
+/** The seller id the viewer posts as: own shop for the person group (local demo only; the core
+ * knows the caller only). @param {any} s */
 const sellerId = (s) => {
-  const id = s.persona === 1 ? 2 : s.persona;
+  const id = s.mode !== "api" && s.persona === 1 ? 2 : s.persona;
   return userOf(s, id)?.is_seller ? id : null;
 };
 
@@ -121,7 +113,7 @@ export function auction(view, s) {
     all: () => true,
     soon: (l) => timeLeft(s, l) < 3600e3,
     mine: (l) => l.user_id === me || l.user_id === sid,
-    bids: (l) => l.bids.some((/** @type {any} */ b) => b.user_id === me),
+    bids: (l) => l.bids.some((/** @type {any} */ b) => b.mine),
   };
   const open = all.filter(by[tab]);
   const cta = `<a class="btn" id="au-new" href="#/lot-new">${ctaLabel(s, "Выставить лот")}</a>`;
@@ -181,13 +173,15 @@ export function lot(view, s, ctx) {
   }
   const top = topBid(l), open = l.status === "open" && timeLeft(s, l) > 0;
   const me = typeof s.persona === "number" ? s.persona : null;
-  const mine = me !== null && (me === l.user_id || (me <= 2 && l.user_id <= 2));
-  const lead = open && top?.user_id === me;
+  // the person group (1 + 2) is one owner, as the core's same() (kfmarket.py) in both modes
+  const group = me !== null && me <= 2 && l.user_id <= 2;
+  const mine = me !== null && (me === l.user_id || group);
+  const lead = open && !!top?.mine;
   const canBid = open && me !== null && !mine && !lead && !ctx.banned;
-  const min = minBid(s, l);
+  const min = l.min_bid;
   const hist = l.bids.map((/** @type {any} */ b) =>
     `<div class="au-bid" data-st="${b.status}"><b class="num">${b.pct}%</b>
-      <span>${esc(who(s, b.user_id))}${
+      <span>${esc(who(s, b))}${
       b.created_at ? ` · ${hms(b.created_at)}` : ""
     }</span><span class="st${b.status === "outbid" ? "" : " st-up"}">${
       BID_ST[/** @type {"leading"} */ (b.status)]
@@ -196,11 +190,9 @@ export function lot(view, s, ctx) {
   const win = l.bids.find((/** @type {any} */ b) => b.status === "won");
   const order = l.order_id && win
     ? `<section class="card au-won" id="au-won"><small class="mic">${
-      win.user_id === me ? "Вы выиграли лот" : "Победила ставка"
+      win.mine ? "Вы выиграли лот" : "Победила ставка"
     } · ${win.pct}%</small><div class="au-l2"><b>Заказ ${esc(l.order_id)}</b>${
-      win.user_id === me || mine
-        ? `<a class="lk" href="#/order?id=${esc(l.order_id)}">Открыть заказ</a>`
-        : ""
+      win.mine || mine ? `<a class="lk" href="#/order?id=${esc(l.order_id)}">Открыть заказ</a>` : ""
     }</div><small>Заказ открылся сам, замороженные деньги ушли в сделку.</small></section>`
     : "";
   view.innerHTML = `<div class="au">
@@ -211,7 +203,7 @@ export function lot(view, s, ctx) {
   }</small>
       <div class="au-l2"><small>${esc(nameOf(s, l.user_id))} · ${code(l)}${
     l.hours ? ` · торги ${HLABEL(l.hours)}` : ""
-  }</small>${status(s, l)}</div>
+  }</small> ${status(s, l)}</div>
       <div class="au-timer">
         <div><small class="mic">${open ? "До конца" : "Конец"} · ${
     timeLeft(s, l) < 86400e3 && timeLeft(s, l) > -86400e3
@@ -219,7 +211,7 @@ export function lot(view, s, ctx) {
       : shortDateTime(l.ends_at)
   }</small><b class="disp num" id="au-left">${open ? left(timeLeft(s, l)) : "—"}</b></div>
         <div><small class="mic">${
-    top ? `${top.status === "won" ? "Победила" : "Лидер"} · ${esc(who(s, top.user_id))}` : "Старт"
+    top ? `${top.status === "won" ? "Победила" : "Лидер"} · ${esc(who(s, top))}` : "Старт"
   }</small>
           <b class="disp num" id="au-lead">${top ? top.pct : l.start_pct}%</b></div>
       </div>
@@ -267,17 +259,24 @@ export function lot(view, s, ctx) {
       : ""
   }`;
   const err = /** @type {HTMLElement} */ (view.querySelector("#au-err"));
-  const fail = (/** @type {any} */ e) => {
-    err.textContent = e.message;
-    err.hidden = false;
-  };
-  view.querySelector("#au-cancel")?.addEventListener("click", () => {
+  const n = String(l.id).replace("lot:", "");
+  let busy = false;
+  /** One write at a time (a double tap must not post twice); a refusal shows the server's text.
+   * @param {string} path @param {any} body */
+  const send = async (path, body) => {
+    if (busy) return;
+    busy = true;
     try {
-      ctx.commit((/** @type {any} */ st) => cancelLot(st, /** @type {number} */ (me), l.id));
+      await ctx.call("POST", path, body);
     } catch (e) {
-      fail(e);
+      busy = false;
+      err.textContent = /** @type {Error} */ (e).message;
+      err.hidden = false;
+      return;
     }
-  });
+    ctx.render(); // busy stays on: the screen is replaced
+  };
+  view.querySelector("#au-cancel")?.addEventListener("click", () => send(`/lots/${n}/cancel`, {}));
   if (!canBid) return;
   const inp = /** @type {HTMLInputElement} */ (view.querySelector("#au-p"));
   const go = /** @type {HTMLButtonElement} */ (view.querySelector("#au-go"));
@@ -286,9 +285,10 @@ export function lot(view, s, ctx) {
   const pctOf = () => Number(inp.value.trim().replace(",", "."));
   const upd = () => {
     const p = pctOf(), valid = Number.isInteger(p) && p > 0;
-    const amt = valid ? quote(l.volume_usd, p) : 0,
-      gap = valid ? shortfall(s, /** @type {number} */ (me), l, p) : 0;
-    const a = bal(s, `user:${me}:available`);
+    const a = s.wallet?.available ?? 0;
+    // preview only (the core's shortfall is for min_bid); the bid form never shows to the leader,
+    // so no own frozen bid offsets it
+    const amt = valid ? quote(l.volume_usd, p) : 0, gap = Math.max(0, amt - a);
     set("#au-pp", valid ? `${p}%` : "—");
     set("#au-frz", valid ? money(amt) : "—");
     set("#au-bal", valid && !gap ? `${money(a)} → ${money(a - amt)}` : money(a));
@@ -308,17 +308,7 @@ export function lot(view, s, ctx) {
     inp.value = String(min + (Number(k) - 1) * s.settings.auction_bid_step_pp);
     upd();
   });
-  go.addEventListener("click", () => {
-    const p = pctOf(), e = bidError(s, /** @type {number} */ (me), l, p);
-    if (e) return fail(new Error(e));
-    try {
-      ctx.commit((/** @type {any} */ st) =>
-        bid(st, /** @type {number} */ (me), l.id, p, { topup: true })
-      );
-    } catch (x) {
-      fail(x);
-    }
-  });
+  go.addEventListener("click", () => send(`/lots/${n}/bids`, { pct: pctOf(), topup: true }));
   upd();
 }
 
@@ -330,9 +320,8 @@ export function create(view, s, ctx) {
       '<div class="stub"><b>Выставить лот</b><p>Лоты выставляют продавцы: войдите как магазин.</p></div>';
     return;
   }
-  const keys = s.seller_keys.filter((/** @type {any} */ k) =>
-    k.user_id === S && k.status === "active" && k.checked_at
-  );
+  // /keys and /cabinet = the seller's own (local: the shop of the person group, as sellerOf)
+  const keys = s.keys.filter((/** @type {any} */ k) => k.status === "active" && k.checked_at);
   view.innerHTML = `<div class="au au-form">
     <label class="co-l p2-lab" for="ln-model">Модель</label>
     <select id="ln-model" class="inp">${
@@ -388,28 +377,32 @@ export function create(view, s, ctx) {
     ).join("");
     q("#ln-nokey").hidden = ks.length > 0;
     const f = form(), ok = f.volume_usd > 0 && f.start_pct > 0;
-    const d = ok ? D(s.settings, f.volume_usd, f.start_pct) : 0, a = bal(s, `user:${S}:available`);
+    const d = ok ? D(s.settings, f.volume_usd, f.start_pct) : 0, a = s.cabinet?.available ?? 0;
     q("#ln-dep").textContent = ok ? money(d) : "—";
     q("#ln-bal").textContent = ok ? `${money(a)} → ${money(a - d)}` : money(a);
     q("#ln-err").hidden = true;
   };
-  view.oninput = upd;
+  // on the fields, not view.oninput: #view outlives this screen (the lot page typed into it)
+  view.querySelectorAll("input,select").forEach((el) => el.addEventListener("input", upd));
   q("#ln-h").addEventListener("click", (/** @type {any} */ e) => {
     const b = e.target.closest("[data-h]");
     if (!b) return;
     hours = Number(b.dataset.h);
     for (const x of q("#ln-h").children) x.classList.toggle("on", x === b);
   });
-  q("#ln-go").addEventListener("click", () => {
-    const f = form(), e = lotError(s, S, f);
-    const err = q("#ln-err");
-    if (e) {
-      err.textContent = e;
+  let busy = false; // one write at a time: a double tap must not post twice
+  q("#ln-go").addEventListener("click", async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      const l = await ctx.call("POST", "/lots", form());
+      location.hash = `#/lot?id=${l.id}`;
+    } catch (e) {
+      busy = false;
+      const err = q("#ln-err");
+      err.textContent = /** @type {Error} */ (e).message;
       err.hidden = false;
-      return;
     }
-    const l = ctx.commit((/** @type {any} */ st) => createLot(st, S, f));
-    location.hash = `#/lot?id=${l.id}`;
   });
   upd();
 }

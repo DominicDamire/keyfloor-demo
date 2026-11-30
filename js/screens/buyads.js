@@ -1,24 +1,13 @@
 // @ts-check
 // П2П · Продать (buy ads of buyers and companies), the sell screen (amount, key, deposit), the
 // buy-ad form and «Мои объявления · Покупка». Board: P2P.dc.html (screens 02–03, 05–10).
-import { bal } from "../ledger.js";
+// Data: GET /buy_ads {ads, mine}, /cabinet (the seller: user_id, available, keys with load),
+// /wallet, /orders; writes POST /buy_ads, /buy_ads/{id}/sell|pause|resume|cancel via ctx.call.
 import { esc, maskKey, money } from "../fmt.js";
 import { D, quote } from "../rules/core.js";
-import { keyLoad, usd } from "../rules/orders.js";
-import {
-  buyerOf,
-  cancelAd,
-  keyLive,
-  listBuyAds,
-  pauseAd,
-  postAd,
-  postError,
-  resumeAd,
-  sell as sellInto,
-  sellerOf,
-  sellError,
-  sellKeys,
-} from "../rules/buyads.js";
+import { usd } from "../rules/orders.js";
+import { buyerOf } from "../rules/buyads.js";
+import { wallet } from "../rules/wallet.js";
 import { myIds } from "./profile.js";
 
 // ponytail: logo/avatar helpers mirror screens/p2p.js (not exported there); share them when a third screen needs them
@@ -71,6 +60,19 @@ const STATUS = {
   paused: '<span class="st st-mu">На паузе</span>',
   filled: '<span class="st st-mu">Исполнено</span>',
 };
+/** The seller of this view: the /cabinet owner if a seller (local: persona 1 sells as kirill). @param {any} s */
+const sellerOf = (s) =>
+  s.cabinet && userOf(s, s.cabinet.user_id ?? s.persona)?.is_seller
+    ? s.cabinet.user_id ?? s.persona
+    : null;
+/** A key can take this order: active, checked, not full (load from /cabinet). @param {any} s @param {any} k */
+const keyLive = (s, k) =>
+  k.status === "active" && !!k.checked_at && k.load < s.settings.max_orders_per_key;
+/** The seller's keys of the ad model's provider, any status (dead ones greyed). @param {any} s @param {any} ad */
+const sellKeys = (s, ad) =>
+  (s.cabinet?.keys ?? []).filter((/** @type {any} */ k) =>
+    k.provider === modelOf(s, ad.model)?.provider
+  );
 const KEY_WORD = {
   active: '<span class="st st-up">Активен</span>',
   failing: '<span class="st st-dn">Не отвечает</span>',
@@ -82,7 +84,7 @@ const KEY_WORD = {
 export function sell(el, s) {
   const sid = sellerOf(s);
   const me = myIds(s);
-  const ads = listBuyAds(s);
+  const ads = s.buy_ads.ads;
   el.innerHTML = `<div class="ba-top"><span>Деньги покупателей уже заморожены</span>${
     sid ? '<a class="lk" href="#/seller">Мои ключи</a>' : ""
   }</div>
@@ -95,7 +97,7 @@ export function sell(el, s) {
           const u = userOf(s, a.user_id);
           const own = me.includes(a.user_id);
           const nokey = sid && !own &&
-            !sellKeys(s, sid, a).some((/** @type {any} */ k) => keyLive(s, k));
+            !sellKeys(s, a).some((/** @type {any} */ k) => keyLive(s, k));
           return `<div class="or p2-ad ba-ad" data-ad="${a.id}">${av(u)}
           <span class="p2-mid">
             <span class="p2-n">${buyerName(u)}</span>
@@ -125,7 +127,9 @@ export function sell(el, s) {
 // ---- #/sell?ad=N: amount, key, deposit → the order opens at once ----
 /** @param {HTMLElement} view @param {any} s @param {any} ctx */
 export function sellTo(view, s, ctx) {
-  const a = s.buy_ads.find((/** @type {any} */ x) => x.id === Number(params().get("ad")));
+  const a = [...s.buy_ads.ads, ...s.buy_ads.mine].find((/** @type {any} */ x) =>
+    x.id === Number(params().get("ad"))
+  );
   const sid = sellerOf(s);
   if (!a || !sid) {
     view.innerHTML = `<div class="stub"><p>${
@@ -134,9 +138,9 @@ export function sellTo(view, s, ctx) {
     return;
   }
   const u = userOf(s, a.user_id), m = modelOf(s, a.model);
-  const keys = sellKeys(s, sid, a);
+  const keys = sellKeys(s, a);
   const live = keys.filter((/** @type {any} */ k) => keyLive(s, k))
-    .sort((/** @type {any} */ x, /** @type {any} */ y) => keyLoad(s, x.id) - keyLoad(s, y.id));
+    .sort((/** @type {any} */ x, /** @type {any} */ y) => x.load - y.load);
   let pick = live[0]?.id ?? null;
   const per = (/** @type {number} */ x) => money(Math.round(x * 1e6 * a.max_pct / 100));
   const head = `<div class="card ba-sh">
@@ -149,9 +153,7 @@ export function sellTo(view, s, ctx) {
     m ? `${per(m.in)} / ${per(m.out)} за 1M` : ""
   }</span></div></div>`;
   if (!live.length) {
-    const mine = s.seller_keys.filter((/** @type {any} */ k) =>
-      k.user_id === sid && k.status !== "revoked"
-    );
+    const mine = s.cabinet.keys.filter((/** @type {any} */ k) => k.status !== "revoked");
     view.innerHTML = `${head}
       <div class="ba-nk" id="sell-nokey"><b>Нет ключа для ${esc(m?.label ?? a.model)}</b>
       <p class="num">${
@@ -190,11 +192,11 @@ export function sellTo(view, s, ctx) {
         esc([k.tier, k.rpm_limit && `${k.rpm_limit} RPM`].filter(Boolean).join(" · "))
       }</small></span>${
         ok
-          ? `<span class="num nw">${keyLoad(s, k.id)} из ${s.settings.max_orders_per_key}</span>`
+          ? `<span class="num nw">${k.load} из ${s.settings.max_orders_per_key}</span>`
           : !k.checked_at && k.status === "active"
           ? '<span class="st st-wn">Проверяется</span>'
           : k.status === "active"
-          ? `<span class="num nw">${keyLoad(s, k.id)} из ${s.settings.max_orders_per_key}</span>`
+          ? `<span class="num nw">${k.load} из ${s.settings.max_orders_per_key}</span>`
           : KEY_WORD[/** @type {"active"} */ (k.status)]
       }</button>`;
     }).join("")
@@ -215,7 +217,7 @@ export function sellTo(view, s, ctx) {
   const upd = () => {
     const v = usdIn(inp);
     const paid = v === a.remaining_usd ? a.frozen_usd : quote(v, a.max_pct);
-    const d = D(s.settings, v, a.max_pct), have = bal(s, `user:${sid}:available`);
+    const d = D(s.settings, v, a.max_pct), have = s.cabinet.available;
     $t("#sell-paid", money(paid));
     $t("#sell-d", money(d));
     $t("#sell-avail", `${money(have)} → ${money(have - d)}`);
@@ -237,18 +239,32 @@ export function sellTo(view, s, ctx) {
     upd();
   };
   go.disabled = ctx.banned;
-  go.onclick = () => {
-    const v = usdIn(inp);
-    const msg = sellError(s, sid, a, v, pick);
-    if (msg) return showErr(err, msg);
-    /** @type {any} */
-    let o = null;
-    ctx.commit((
-      /** @type {any} */ st,
-    ) => (o = sellInto(st, sid, a.id, v, /** @type {number} */ (pick))));
-    location.hash = `#/order?id=${o.id}`;
+  let busy = false;
+  go.onclick = async () => {
+    if (busy) return; // one write at a time: a double tap must not post twice
+    if (pick === null) return showErr(err, "Выберите ключ"); // no live key: the core 422s on null
+    busy = true;
+    try {
+      const r = await ctx.call("POST", `/buy_ads/${a.id}/sell`, {
+        v: usdIn(inp),
+        seller_key_id: pick,
+      });
+      location.hash = `#/order?id=${r.order.id}`;
+    } catch (x) {
+      busy = false;
+      showErr(err, /** @type {Error} */ (x).message);
+    }
   };
 }
+
+/** The wallet a buy ad freezes. Local: the person group buys as k_orlov (postAd freezes
+ * buyerOf's money, as on main); API: the caller's own GET /wallet. @param {any} s */
+const purse = (s) =>
+  s.mode === "api"
+    ? s.wallet
+    : buyerOf(s) === null
+    ? null
+    : wallet(s, /** @type {number} */ (buyerOf(s)));
 
 // ---- #/buyad-new: model, max %, volume, min order → freeze at once ----
 /** @param {HTMLElement} view @param {any} s @param {any} ctx */
@@ -258,7 +274,7 @@ export function post(view, s, ctx) {
     view.innerHTML = `<div class="stub"><p>Объявления размещают пользователи.</p></div>`;
     return;
   }
-  const have = bal(s, `user:${uid}:available`), fr = bal(s, `user:${uid}:frozen`);
+  const w = purse(s), have = w.available, fr = w.frozen;
   view.innerHTML = `<div class="ba-v">
     <label class="p2-lab co-l" for="ba-model">Модель</label>
     <select id="ba-model" class="ba-sel">${
@@ -315,12 +331,17 @@ export function post(view, s, ctx) {
   /** @type {HTMLElement} */ (view.firstElementChild).oninput = upd;
   go.disabled = ctx.banned || !s.settings.market_open;
   if (!s.settings.market_open) go.textContent = "Рынок закрыт";
-  go.onclick = () => {
-    const f = form();
-    const msg = postError(s, uid, f);
-    if (msg) return showErr(err, msg);
-    ctx.commit((/** @type {any} */ st) => postAd(st, uid, f));
-    location.hash = "#/buyads";
+  let busy = false;
+  go.onclick = async () => {
+    if (busy) return; // one write at a time: a double tap must not post twice
+    busy = true;
+    try {
+      await ctx.call("POST", "/buy_ads", form());
+      location.hash = "#/buyads";
+    } catch (x) {
+      busy = false;
+      showErr(err, /** @type {Error} */ (x).message);
+    }
   };
 }
 
@@ -330,15 +351,16 @@ let confirm = null;
 
 /** @param {HTMLElement} view @param {any} s @param {any} ctx */
 export function buyads(view, s, ctx) {
-  const ids = myIds(s), uid = buyerOf(s);
-  const mine = s.buy_ads.filter((/** @type {any} */ a) =>
-    ids.includes(a.user_id) && a.status !== "cancelled"
-  ).slice().reverse();
-  // the buyer wallet only: the person group buys as k_orlov
-  const sumOf = (/** @type {string} */ part) => uid === null ? 0 : bal(s, `user:${uid}:${part}`);
+  const uid = buyerOf(s);
+  const mine = s.buy_ads.mine.filter((/** @type {any} */ a) => a.status !== "cancelled").slice()
+    .reverse();
+  // the buyer wallet only: the person group buys as k_orlov (local); API: the caller
+  const w = purse(s);
+  const sumOf = (/** @type {string} */ part) => w?.[part] ?? 0;
+  const buyer = s.mode === "api" ? s.persona : uid;
   const deals = s.orders.filter((/** @type {any} */ o) =>
-    o.status === "active" && o.buyer_id === uid
-  ).reduce((/** @type {number} */ x, /** @type {any} */ o) => x + bal(s, "escrow:" + o.id), 0);
+    o.status === "active" && o.buyer_id === buyer
+  ).reduce((/** @type {number} */ x, /** @type {any} */ o) => x + o.escrow_usd, 0);
   const avail = sumOf("available");
   const card = (/** @type {any} */ a) => {
     const used = a.volume_usd - a.remaining_usd, n = a.order_ids.length;
@@ -408,28 +430,30 @@ export function buyads(view, s, ctx) {
     if (!s.settings.market_open) nb.textContent = "Рынок закрыт";
     /** @type {HTMLElement} */ (nb).onclick = () => location.hash = "#/buyad-new";
   }
-  /** @type {HTMLElement} */ (view.firstElementChild).onclick = (e) => {
+  let busy = false;
+  /** @type {HTMLElement} */ (view.firstElementChild).onclick = async (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b) return;
     const d = b.dataset;
     if (d.go) return void (location.hash = d.go);
-    const actor = /** @type {number} */ (s.persona);
-    /** @type {[string|undefined, (st:any)=>any][]} */
-    const acts = [
-      [d.pause, (st) => pauseAd(st, actor, Number(d.pause))],
-      [d.resume, (st) => resumeAd(st, actor, Number(d.resume))],
-      [d.cancelYes, (st) => cancelAd(st, actor, Number(d.cancelYes))],
-    ];
+    if (busy) return; // one write at a time: a double tap must not post twice
     if (d.cancel || d.cancelNo) {
       confirm = d.cancel ? Number(d.cancel) : null;
       return buyads(view, s, ctx);
     }
-    const hit = acts.find(([v]) => v !== undefined);
+    const hit = /** @type {[string|undefined, string][]} */ ([
+      [d.pause, "pause"],
+      [d.resume, "resume"],
+      [d.cancelYes, "cancel"],
+    ]).find(([v]) => v !== undefined);
     if (!hit) return;
     confirm = null;
+    busy = true;
     try {
-      ctx.commit(hit[1]);
+      await ctx.call("POST", `/buy_ads/${hit[0]}/${hit[1]}`, {});
+      ctx.render();
     } catch (x) {
+      busy = false;
       const el = /** @type {HTMLElement|null} */ (b.closest(".ba-card")?.querySelector(".ba-err"));
       if (el) showErr(el, /** @type {Error} */ (x).message);
     }

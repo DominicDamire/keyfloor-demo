@@ -113,21 +113,13 @@ export async function call(method, path, body) {
   }
 }
 
-// CONTRACT GAP 7: the core has no mark-read write (GET /notifications only), so in API mode the
-// read flags live in this tab (sessionStorage, per persona); local mode keeps them in the store.
-const readKey = () => "keyfloor.read." + (tryStore(() => sessionStorage.getItem(PERSONA_KEY)) ?? 1);
-/** @returns {number[]} */
-const readIds = () => tryStore(() => JSON.parse(sessionStorage.getItem(readKey()) ?? "[]")) ?? [];
+/** Mark one notification read (POST /notifications/{id}/read) → the feed {items, unread}.
+ * @param {number} id */
+export const markRead = (id) => call("POST", `/notifications/${id}/read`, {});
 
-/** Mark a notification read in either mode. @param {number} id */
-export function markRead(id) {
-  if (mode === "local") {
-    store.commit((s) => {
-      const n = s.notifications.find((/** @type {any} */ x) => x.id === id);
-      if (n) n.read = true;
-    });
-  } else tryStore(() => sessionStorage.setItem(readKey(), JSON.stringify([...readIds(), id])));
-}
+/** Reads every API-mode screen leans on (core M5): the public settings, the model catalogue, the
+ * market clock. Local mode has them in its state. */
+const CORE = { settings: "/settings", models: "/models", clock: "/clock" };
 
 /** ":id" in a path → the hash param of that name ("#/order?id=KP-1"). @param {string} path */
 function fill(path) {
@@ -148,6 +140,7 @@ function fill(path) {
  * @param {Record<string, string>} reads
  */
 export async function snapshot(reads) {
+  if (mode === "api") reads = { ...CORE, ...reads };
   const names = Object.keys(reads);
   const got = await Promise.all(names.map((n) => {
     const p = fill(reads[n]);
@@ -165,23 +158,32 @@ export async function snapshot(reads) {
   const local = store.get();
   const s = mode === "local" ? { ...local, ...out } : {
     ...out,
-    // CONTRACT GAP 1: settings (market_open, package_days, merchant_*) — GET /settings is 403
-    settings: local.settings,
-    // CONTRACT GAP 2: model catalogue (label, provider) — GET /models is 404
-    models: local.models,
-    // CONTRACT GAP 3: seller key last4 + tier of another seller's ad — not in /sell_ads
-    seller_keys: local.seller_keys,
-    // CONTRACT GAP 6: demo clock — /api/v1/demo/clock needs X-Internal-Token; the seed sits on the wall clock
-    now: new Date().toISOString(),
-    // CONTRACT GAP: withdrawals list for Кошелёк — the core has POST /withdrawals only
-    withdrawals: [],
+    // GET /models: integer micro-USD per 1M → the local catalogue's shape (label, $ in/out)
+    models: out.models.map((/** @type {any} */ m) => ({
+      id: m.id,
+      label: m.name,
+      provider: m.provider,
+      in: m.in_per_1m_usd == null ? null : m.in_per_1m_usd / 1e6,
+      out: m.out_per_1m_usd == null ? null : m.out_per_1m_usd / 1e6,
+    })),
+    // sellers' keys as the screens look them up by id: other sellers' from /sell_ads
+    // (••••last4 + tier, M5), the caller's own from /keys or /cabinet.
+    // CONTRACT GAP: /sell_ads has no key `verified` (the «проверен» mark on ad rows), and
+    // /orders/{id} has no key_last4 / key_tier (an order whose ad is off shows «••••»).
+    seller_keys: [
+      ...(out.keys ?? out.cabinet?.keys ?? []),
+      ...(out.sell_ads ?? []).map((/** @type {any} */ a) => ({
+        id: a.seller_key_id,
+        key_last4: a.key_last4,
+        tier: a.key_tier,
+      })),
+    ],
+    now: out.clock.server_time, // GET /clock: the core's market time drives every countdown
   };
-  if (mode === "api" && Array.isArray(s.notifications)) {
-    const seen = readIds();
-    s.notifications = s.notifications.map((/** @type {any} */ n) => ({
-      ...n,
-      read: n.read || seen.includes(n.id),
-    }));
+  // GET /notifications → {items, unread} (both modes): screens get the list + the badge count
+  if (Array.isArray(s.notifications?.items)) {
+    s.unread = s.notifications.unread;
+    s.notifications = s.notifications.items;
   }
   s.local = local; // the store state this view was cut from (flash lines key on it)
   s.persona = out.me?.user_id ?? local.persona;
