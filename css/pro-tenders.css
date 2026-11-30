@@ -78,10 +78,18 @@
 .pt-n b {
   font-size: 13.5px;
 }
-.pt-lr .pt-n b {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+/* lot model name wraps (never cut: the version is the point); row grows to fit */
+.pt-lr .pt-n b.pt-nm {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+  line-height: 1.2;
+}
+.pt-lr:not(.pt-h) {
+  height: auto;
+  min-height: 52px;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 .pt-tr small,
 .pt-lr small {

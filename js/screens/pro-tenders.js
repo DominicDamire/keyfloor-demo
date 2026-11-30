@@ -409,9 +409,11 @@ export function auction(view, s) {
         const top = topBid(l), live = l.status === "open";
         const sec = timeLeft(s, l);
         return `<a class="pt-lr" role="row" href="#/lot?id=${esc(l.id)}" data-lot="${esc(l.id)}">
-        <span class="pt-n" role="cell"><b class="nw">${lg(logo(l.model))}<span class="pt-el">${
+        <span class="pt-n" role="cell"><b class="pt-nm" data-name>${
           esc(label(s, l.model))
-        }</span></b><small class="nw">${esc(nameOf(s, l.user_id))} · ${lotCode(l)}</small></span>
+        }</b><small class="nw">${lg(logo(l.model))}<span class="pt-el">${
+          esc(nameOf(s, l.user_id))
+        } · ${lotCode(l)}</span></small></span>
         ${cell(usd(l.volume_usd), `${l.term_days} дн`)}
         ${
           cell(
