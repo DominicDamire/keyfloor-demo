@@ -43,7 +43,6 @@ export const ROUTES = {
   }],
   "#/order": ["p2p", "order", "Заказ", false, {
     order: "/orders/:id",
-    sell_ads: "/sell_ads", // «Ключ продавца» ••••last4 · tier (M5)
     disputes: "/disputes?status=all", // slice 4: the «Спор» row
   }],
   // ---- slice 5: buy ads ----

@@ -166,16 +166,21 @@ export async function snapshot(reads) {
       in: m.in_per_1m_usd == null ? null : m.in_per_1m_usd / 1e6,
       out: m.out_per_1m_usd == null ? null : m.out_per_1m_usd / 1e6,
     })),
-    // sellers' keys as the screens look them up by id: other sellers' from /sell_ads
-    // (••••last4 + tier, M5), the caller's own from /keys or /cabinet.
-    // CONTRACT GAP: /sell_ads has no key `verified` (the «проверен» mark on ad rows), and
-    // /orders/{id} has no key_last4 / key_tier (an order whose ad is off shows «••••»).
+    // sellers' keys as the screens look them up by id: other sellers' from /sell_ads (••••last4 + tier + key_verified),
+    // the caller's own from /keys or /cabinet, last the order's own
+    // key_last4/key_tier (kept after its ad is off, M6).
     seller_keys: [
       ...(out.keys ?? out.cabinet?.keys ?? []),
       ...(out.sell_ads ?? []).map((/** @type {any} */ a) => ({
         id: a.seller_key_id,
         key_last4: a.key_last4,
         tier: a.key_tier,
+        verified: a.key_verified,
+      })),
+      ...[out.order, ...(out.orders ?? [])].filter(Boolean).map((/** @type {any} */ o) => ({
+        id: o.seller_key_id,
+        key_last4: o.key_last4,
+        tier: o.key_tier,
       })),
     ],
     now: out.clock.server_time, // GET /clock: the core's market time drives every countdown
