@@ -6,17 +6,36 @@ import { sum } from "./ledger.js";
 import { bindSim, renderSim } from "./sim.js";
 import { esc } from "./fmt.js";
 import * as tg from "./tg.js";
+import * as api from "./api.js";
 
-/** hash → [screens/<module>.js, export, title, root?] @type {Record<string, [string, string, string, boolean?]>} */
+/** Reads every screen gets: header initials, the «Войти как» sheet. */
+const BASE = { me: "/me", users: "/users", personas: "/personas" };
+/** hash → [screens/<module>.js, export, title, root?, API reads {name: path}?]. A route with no
+ * reads is not on the core yet: in API mode it shows «Скоро». ":x" = the hash param x.
+ * @type {Record<string, [string, string, string, boolean?, Record<string, string>?]>} */
 export const ROUTES = {
-  "#/p2p": ["p2p", "p2p", "П2П", true],
+  "#/p2p": ["p2p", "p2p", "П2П", true, { sell_ads: "/sell_ads", wallet: "/wallet" }],
   "#/tenders": ["tenders", "tenders", "Тендеры", true],
   "#/auction": ["auction", "auction", "Аукцион", true],
-  "#/profile": ["profile", "profile", "Профиль", true],
-  "#/wallet": ["wallet", "wallet", "Кошелёк"],
+  "#/profile": ["profile", "profile", "Профиль", true, {
+    wallet: "/wallet",
+    orders: "/orders",
+    sell_ads: "/sell_ads",
+    tenders: "/tenders",
+    notifications: "/notifications",
+  }],
+  "#/wallet": ["wallet", "wallet", "Кошелёк", false, {
+    wallet: "/wallet",
+    history: "/history",
+    orders: "/orders",
+  }],
   "#/orders": ["p2p", "orders", "Мои заказы"],
-  "#/buy": ["p2p", "buy", "Покупка"],
-  "#/order": ["p2p", "order", "Заказ"],
+  "#/buy": ["p2p", "buy", "Покупка", false, {
+    sell_ads: "/sell_ads",
+    wallet: "/wallet",
+    order: "/orders/:paid",
+  }],
+  "#/order": ["p2p", "order", "Заказ", false, { order: "/orders/:id" }],
   "#/buyads": ["buyads", "buyads", "Объявления на покупку"],
   "#/sell": ["buyads", "sellTo", "Продать"],
   "#/buyad-new": ["buyads", "post", "Объявление на покупку"],
@@ -88,6 +107,7 @@ let token = 0;
 const kf = {
   ready: false,
   route: "",
+  mode: "local",
   state: () => store.get(),
   sum: () => sum(store.get()),
   reset: () => store.reset(),
@@ -97,11 +117,26 @@ const kf = {
 /** @type {any} */ (globalThis).__kf = kf;
 
 async function render() {
-  const s = store.get();
   const hash = routeOf(location.hash);
-  const [mod, exp, title, root] = ROUTES[hash];
+  const [mod, exp, title, root, reads] = ROUTES[hash];
   const my = ++token;
   if (kf.route !== hash) $("view").replaceChildren(); // drop the old screen while the module loads
+  // slice 1 on the core: Кошелёк card only; top up / withdraw / statement are slice 2
+  const later = api.mode === "api" &&
+    (!reads || (hash === "#/wallet" && /[?&]m=/.test(location.hash)));
+  /** @type {any} */
+  let s;
+  try {
+    s = await api.snapshot({ ...BASE, ...(later ? {} : reads) });
+  } catch (e) {
+    if (my !== token) return;
+    $("view").innerHTML = `<div class="stub"><b>${esc(title)}</b><p>${
+      esc(/** @type {Error} */ (e).message)
+    }</p></div>`;
+    kf.route = hash;
+    return;
+  }
+  if (my !== token) return;
   document.documentElement.toggleAttribute("data-admin", hash.startsWith("#/admin"));
   renderSim($("sim"), s);
 
@@ -138,8 +173,12 @@ async function render() {
   const m = await load(mod);
   if (my !== token) return;
   const fn = m?.[exp];
-  if (typeof fn === "function") {
-    fn(view, s, { commit: store.commit, back, banned: !!u?.banned });
+  if (later && hash.startsWith("#/admin")) {
+    view.innerHTML = `<div class="stub"><b>${
+      esc(title)
+    }</b><p>Админка площадки живёт в ядре.</p><a class="btn" href="/admin/market">Открыть админку</a></div>`;
+  } else if (typeof fn === "function" && !later) {
+    fn(view, s, { commit: store.commit, call: api.call, back, banned: !!u?.banned });
   } else {
     view.innerHTML = `<div class="stub"><b>${esc(title)}</b><p>Скоро.</p>${
       STUB_HINT[hash] ? `<p>${esc(STUB_HINT[hash])}</p>` : ""
@@ -148,14 +187,15 @@ async function render() {
   kf.route = hash;
 }
 
-function main() {
+async function main() {
   const reseeded = store.init(localStorage);
+  kf.mode = await api.boot();
   if (reseeded) {
     const n = $("notice");
     n.textContent = store.RESEED_NOTICE;
     n.hidden = false;
   }
-  bindSim($("sim"));
+  bindSim($("sim"), (id) => api.login(id).then(render, (e) => alert(e.message)));
   $("ah").addEventListener("click", (e) => {
     if (/** @type {HTMLElement} */ (e.target).closest("[data-back]")) {
       e.preventDefault();

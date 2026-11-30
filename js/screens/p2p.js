@@ -1,10 +1,9 @@
 // @ts-check
 // П2П root (Купить / Продать), the buy flow (Сумма → Оплата → Заказ открыт), order detail and
 // «Мои заказы». Boards: P2P.dc.html, Buy.dc.html, Order.dc.html.
-import { bal } from "../ledger.js";
 import { dateTime, esc, money, shortDateTime } from "../fmt.js";
 import { isMerchant, quote } from "../rules/core.js";
-import { buy as buyOrder, buyError, listAds, shopName, usd } from "../rules/orders.js";
+import { listAds, shopName, usd } from "../rules/orders.js";
 import { myIds } from "./profile.js";
 
 const PROVIDERS = [
@@ -178,7 +177,7 @@ export function p2p(view, s, ctx) {
   const me = myIds(s);
   const sellers = new Set(all.map((/** @type {any} */ a) => a.user_id)).size;
   const vol = all.reduce((/** @type {number} */ x, /** @type {any} */ a) => x + a.volume_usd, 0);
-  const avail = typeof s.persona === "number" ? bal(s, `user:${s.persona}:available`) : 0;
+  const avail = s.wallet?.available ?? 0;
   const provModels = prov ? s.models.filter((/** @type {any} */ m) => m.provider === prov) : [];
   view.innerHTML = `${seg}${prices(s, all)}
     <div class="p2-chips" id="p2-prov">
@@ -261,6 +260,7 @@ function bindRoot(view, s, ctx) {
 // ---- buy flow: #/buy?ad=N → #/buy?ad=N&v=μ$ → #/buy?paid=KP-… ----
 /** The pz_ token is shown in full once, right after payment. @type {{id:string, token:string}|null} */
 let reveal = null;
+let busy = false;
 
 /** @param {number} at @param {string[][]} steps [title, sub] */
 const stepper = (at, steps) =>
@@ -294,7 +294,12 @@ function sellerCard(s, ad, extra = "") {
 /** @param {HTMLElement} view @param {any} s @param {any} ctx */
 export function buy(view, s, ctx) {
   const q = params();
-  if (q.get("paid")) return paidScreen(view, s, /** @type {string} */ (q.get("paid")));
+  const pid = q.get("paid");
+  // local mode: the buy's own commit re-renders before the hash moves; wait for the paid render
+  if (pid && !s.order && reveal?.id === pid) return;
+  if (pid) return paidScreen(view, s, pid);
+  // server reply wins: a re-render while «Оплатить» is in flight must not reset the screen
+  if (busy) return;
   const ad = s.sell_ads.find((/** @type {any} */ a) => a.id === Number(q.get("ad")));
   if (!ad) {
     view.innerHTML =
@@ -307,7 +312,7 @@ export function buy(view, s, ctx) {
   if (!v || buyer === null) return amountStep(view, s, ctx, ad, u, buyer);
   const paid = quote(v, ad.pct);
   const k = keyOf(s, ad.seller_key_id);
-  const avail = bal(s, `user:${buyer}:available`);
+  const avail = s.wallet.available;
   const until = dateTime(
     new Date(Date.parse(s.now) + s.settings.package_days * 864e5).toISOString(),
   );
@@ -340,16 +345,20 @@ export function buy(view, s, ctx) {
   const agree = /** @type {HTMLInputElement} */ (view.querySelector("#buy-agree"));
   agree.onchange = () => (btn.disabled = !agree.checked);
   btn.disabled = ctx.banned;
-  btn.onclick = () => {
+  btn.onclick = async () => {
     if (btn.dataset.other) {
       location.hash = "#/p2p";
       return;
     }
+    if (busy) return; // toggling «Согласен» re-enables the button while the buy is in flight
+    btn.disabled = true;
+    busy = true;
     try {
-      const o = ctx.commit((/** @type {any} */ st) => buyOrder(st, buyer, ad.id, v));
+      const o = await ctx.call("POST", "/buy", { ad_id: ad.id, v });
       reveal = { id: o.id, token: o.token };
       location.hash = `#/buy?paid=${o.id}`;
     } catch (e) {
+      btn.disabled = false;
       const err = /** @type {HTMLElement} */ (view.querySelector("#buy-err"));
       err.innerHTML = `${ICON.warn}<span>${esc(/** @type {Error} */ (e).message)}</span>`;
       err.hidden = false;
@@ -357,6 +366,8 @@ export function buy(view, s, ctx) {
       btn.textContent = "Выбрать другого продавца";
       btn.dataset.other = "1";
       scrollTo(0, 0);
+    } finally {
+      busy = false;
     }
   };
 }
@@ -422,9 +433,14 @@ function amountStep(view, s, ctx, ad, u, buyer) {
     upd();
   });
   next.disabled = buyer === null || ctx.banned;
-  next.onclick = () => {
+  next.onclick = async () => {
     const v = val();
-    const msg = buyError(s, /** @type {number} */ (buyer), ad, v, false);
+    let msg;
+    try {
+      msg = (await ctx.call("GET", `/buy_error?ad_id=${ad.id}&v=${v}`)).error;
+    } catch (e) {
+      msg = /** @type {Error} */ (e).message;
+    }
     if (msg) {
       err.innerHTML = `${ICON.warn}<span>${esc(msg)}</span>`;
       err.hidden = false;
@@ -436,7 +452,7 @@ function amountStep(view, s, ctx, ad, u, buyer) {
 
 /** «Заказ открыт»: balance after, escrow, and the token in full this one time. @param {HTMLElement} view @param {any} s @param {string} id */
 function paidScreen(view, s, id) {
-  const o = s.orders.find((/** @type {any} */ x) => x.id === id);
+  const o = s.order;
   if (!o) {
     view.innerHTML = `<div class="stub"><p>Заказ не найден.</p></div>`;
     return;
@@ -455,20 +471,21 @@ function paidScreen(view, s, id) {
     ]])
   }
     <div class="card p2-bal"><small>Доступно · USD</small><b id="paid-avail" class="disp num nw">${
-    money(bal(s, `user:${o.buyer_id}:available`))
+    money(s.wallet.available)
   }</b>
       <div class="p2-3"><span><small>Оплачено</small><b class="num nw">${
     money(o.paid_usd)
   }</b></span><span><small>Выводится</small><b class="num nw">${
-    money(bal(s, `user:${o.buyer_id}:withdrawing`))
+    money(s.wallet.withdrawing)
   }</b></span><span><small>Заказ</small><b class="num nw">${id}</b></span></div></div>
     <div class="card p2-tok"><div class="h2"><h3>Токен доступа</h3>${
     full ? '<button id="tok-copy" class="btn" type="button">Скопировать</button>' : ""
   }</div>
-      <code id="tok">${full ? esc(o.token) : "pz_••••" + esc(o.token.slice(-4))}</code>
+      <code id="tok">${full ? esc(reveal?.token) : "pz_••••" + esc(o.token_last8.slice(-4))}</code>
       <small>${
     full
-      ? "Показан один раз. Сохраните его: дальше видно только pz_••••" + esc(o.token.slice(-4)) +
+      ? "Показан один раз. Сохраните его: дальше видно только pz_••••" +
+        esc(o.token_last8.slice(-4)) +
         "."
       : "Токен показывался один раз, сразу после оплаты."
   }</small></div>
@@ -477,9 +494,7 @@ function paidScreen(view, s, id) {
       <div><dt>Пакет</dt><dd class="num nw">${
     usd(o.package_usd)
   } по прайсу · ${o.price_pct}%</dd></div>
-      <div><dt>В эскроу</dt><dd class="num nw" id="paid-esc">${
-    money(bal(s, "escrow:" + id))
-  }</dd></div>
+      <div><dt>В эскроу</dt><dd class="num nw" id="paid-esc">${money(o.escrow_usd)}</dd></div>
       <div><dt>Действует до</dt><dd class="num nw">${dateTime(o.expires_at)}</dd></div>
       <div><dt>Ключ продавца</dt><dd class="num nw">••••${esc(k?.key_last4)}</dd></div>
     </dl>
@@ -492,7 +507,7 @@ function paidScreen(view, s, id) {
   const copy = /** @type {HTMLElement|null} */ (view.querySelector("#tok-copy"));
   if (copy) {
     copy.onclick = () =>
-      navigator.clipboard?.writeText(o.token).then(
+      navigator.clipboard?.writeText(reveal?.token ?? "").then(
         () => (copy.textContent = "Скопировано"),
         () => (copy.textContent = "Выделите и скопируйте"),
       );
@@ -504,15 +519,15 @@ function paidScreen(view, s, id) {
 export function order(view, s) {
   reveal = null;
   const id = params().get("id") ?? "";
-  const o = s.orders.find((/** @type {any} */ x) => x.id === id);
+  const o = s.order;
   if (!o) {
     view.innerHTML = `<div class="stub"><p>Заказ не найден.</p></div>`;
     return;
   }
   const seller = userOf(s, o.seller_id), buyer = userOf(s, o.buyer_id);
   const k = keyOf(s, o.seller_key_id);
-  const esc0 = bal(s, "escrow:" + id);
-  const log = s.usage.filter((/** @type {any} */ u) => u.order_id === id).slice().reverse();
+  const esc0 = o.escrow_usd;
+  const log = o.usage.slice().reverse();
   const pct = Math.min(100, Math.round(o.used_usd / o.package_usd * 100));
   const tok = o.token_revoked
     ? '<span class="st st-mu">отозван</span>'
@@ -544,7 +559,7 @@ export function order(view, s) {
     </div>
     <dl class="card p2-kv p2-kvc">
       <div><dt>Токен</dt><dd class="nw"><code id="ord-token">pz_••••${
-    esc(o.token.slice(-4))
+    esc(o.token_last8.slice(-4))
   }</code> · <span id="ord-tok-st">${tok}</span></dd></div>
       <div><dt>Ключ продавца</dt><dd class="num nw">••••${esc(k?.key_last4)}${
     k?.tier ? " · " + esc(k.tier) : ""

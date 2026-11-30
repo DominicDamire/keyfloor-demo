@@ -4,7 +4,6 @@
 import { dateTime, esc, money, shortDateTime } from "../fmt.js";
 import {
   customPeriod,
-  history,
   KIND_LABEL,
   monthPeriod,
   NETWORKS,
@@ -13,7 +12,6 @@ import {
   statementCsv,
   SUB_LABEL,
   topup,
-  wallet as balances,
   withdrawError,
 } from "../rules/wallet.js";
 import { bal } from "../ledger.js";
@@ -76,14 +74,13 @@ export function wallet(view, s, ctx) {
   if (m === "withdraw") return withdrawView(view, s, ctx, uid);
   if (m === "statement") return statementView(view, s, uid);
 
-  const b = balances(s, uid);
+  const b = s.wallet;
   const ws = s.withdrawals.filter((/** @type {any} */ w) => w.user_id === uid).slice().reverse();
-  const hist = history(s, uid);
+  const hist = s.history;
   const dis = ctx.banned ? ' aria-disabled="true" tabindex="-1"' : "";
   // «В сделках» caption: the buyer's orders whose escrow still holds money
-  const esc_ = s.orders.filter((/** @type {any} */ o) =>
-    o.buyer_id === uid && bal(s, "escrow:" + o.id) > 0
-  ).map((/** @type {any} */ o) => o.id);
+  const esc_ = s.orders.filter((/** @type {any} */ o) => o.buyer_id === uid && o.escrow_usd > 0)
+    .map((/** @type {any} */ o) => o.id);
   const nWd = ws.filter((/** @type {any} */ w) => w.status === "pending").length;
   const tile = (
     /** @type {string} */ id,
@@ -151,8 +148,8 @@ export function wallet(view, s, ctx) {
     seller ? kv("wl-pend", "В холде", b.pending) + kv("wl-dep", "Залог", b.deposit) : ""
   }</dl>
     </div>
-    <p id="wl-flash" class="wl-flash" aria-live="polite"${flashFor === s ? "" : " hidden"}>${
-    flashFor === s ? esc(flash) : ""
+    <p id="wl-flash" class="wl-flash" aria-live="polite"${flashFor === s.local ? "" : " hidden"}>${
+    flashFor === s.local ? esc(flash) : ""
   }</p>
     ${
     ws.length

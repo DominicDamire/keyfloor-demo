@@ -85,7 +85,7 @@ export function login(s, id) {
 
 /** Render the test sheet (closed until opened) into `el`. @param {HTMLElement} el @param {any} s */
 export function renderSim(el, s) {
-  const opts = personas(s).map((g) =>
+  const opts = s.personas.map((/** @type {{label:string, ids:(number|string)[]}} */ g) =>
     `<optgroup label="${esc(g.label)}">${
       g.ids.map((id) =>
         `<option value="${id}"${String(s.persona) === String(id) ? " selected" : ""}>${
@@ -94,12 +94,24 @@ export function renderSim(el, s) {
       ).join("")
     }</optgroup>`
   ).join("");
+  const who =
+    `<label class="sim-who"><span>Сейчас</span><select id="sim-persona" aria-label="Войти как">${opts}</select></label>`;
+  if (s.mode === "api") {
+    // core API: the clock, events and reset belong to the core admin (CONTRACT GAP 10)
+    el.innerHTML = `
+    <div class="sim-bd" data-close></div>
+    <div class="sim-p" role="dialog" aria-label="Войти как">
+      <div class="sim-h"><b>Войти как</b><button class="sim-x" type="button" data-close>Готово</button></div>
+      ${who}
+    </div>`;
+    return;
+  }
   el.innerHTML = `
     <div class="sim-bd" data-close></div>
     <div class="sim-p" role="dialog" aria-label="Тест: время и события">
       <div class="sim-h"><b>Тест: время и события</b><button class="sim-x" type="button" data-close>Готово</button></div>
       <div class="sim-k">Войти как</div>
-      <label class="sim-who"><span>Сейчас</span><select id="sim-persona" aria-label="Войти как">${opts}</select></label>
+      ${who}
       <div class="sim-k">Время · <span id="sim-clock" class="num nw">${dateTime(s.now)}</span></div>
       <div class="sim-r">
         <button data-adv="h" type="button">+1 ч</button>
@@ -117,8 +129,9 @@ export function renderSim(el, s) {
     </div>`;
 }
 
-/** Wire the sheet once; any [data-sim] link in the page opens it. @param {HTMLElement} el */
-export function bindSim(el) {
+/** Wire the sheet once; any [data-sim] link in the page opens it; a persona pick goes to
+ * `onLogin` (api.js POST /login in either mode). @param {HTMLElement} el @param {(id:number|string)=>void} onLogin */
+export function bindSim(el, onLogin) {
   /** @type {Record<string, number>} */
   const step = { h: HOUR, d: 24 * HOUR, w: 7 * 24 * HOUR };
   document.addEventListener("click", (e) => {
@@ -145,7 +158,6 @@ export function bindSim(el) {
     const t = /** @type {HTMLSelectElement} */ (e.target);
     if (t.id !== "sim-persona") return;
     el.classList.remove("open");
-    const id = t.value === "admin_ops" ? "admin_ops" : Number(t.value);
-    store.commit((s) => login(s, id));
+    onLogin(t.value === "admin_ops" ? "admin_ops" : Number(t.value));
   });
 }

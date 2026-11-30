@@ -111,7 +111,7 @@ function saveBar(s) {
   const bad = Object.keys(errs).length;
   const line = bad
     ? `Исправьте ${plural(bad, ["поле", "поля", "полей"])} с ошибкой`
-    : flashFor === s && flash
+    : flashFor === s.local && flash
     ? flash
     : "Изменения применяются к новым сделкам";
   return `<div class="ad-bar${bad ? " bad" : ""}"><span id="ad-bar">${esc(line)}</span>
@@ -188,7 +188,7 @@ function simPage(s) {
   return `
     <div class="ad-t"><h1>Симулятор</h1><p>Тестовые пользователи, отключение ключа, константы запросов и журнал событий. Каждое действие — проводки по счетам, сумма всех счетов всегда ноль.</p>
       <p><a id="ad-sim-sheet" href="#" data-sim>Войти как, время и события ›</a></p></div>
-    ${flashFor === s && flash ? `<p class="ad-flash" id="sim-flash">${esc(flash)}</p>` : ""}
+    ${flashFor === s.local && flash ? `<p class="ad-flash" id="sim-flash">${esc(flash)}</p>` : ""}
     <div class="ad-cols">
     <section class="ad-card" id="sim-user"><h3>Тестовый пользователь</h3>
       <div class="ad-row"><label class="ad-l">Роль</label><select class="ad-in" id="su-role"><option value="seller"${

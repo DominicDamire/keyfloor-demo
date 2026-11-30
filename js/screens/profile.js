@@ -2,7 +2,6 @@
 // Профиль root, «Компания» (AC 55) and the «Уведомления» feed (stands in for the bot).
 import { esc, money, shortDateTime } from "../fmt.js";
 import { PERSON } from "../sim.js";
-import { wallet as balances } from "../rules/wallet.js";
 import { sellerOf } from "../rules/seller.js";
 import { isMerchant, isNewSeller } from "../rules/core.js";
 
@@ -124,13 +123,16 @@ export function profile(view, s) {
     admin ? `<div class="pf-grp">${row(ADMIN_ROW)}</div>` : walletBlock(s)
   }
       <div class="pf-grp">${MENU.map(row).join("")}</div>
-      <div class="pf-grp">${[SIM_ROW, ...MENU2].map(row).join("")}</div>
+      <div class="pf-grp">${
+    // core API: the row opens «Войти как» only (clock and reset are the core admin's)
+    [s.mode === "api" ? [SIM_ROW[0], "Войти как", SIM_ROW[2]] : SIM_ROW, ...MENU2].map(row)
+      .join("")}</div>
     </nav>`;
 }
 
 /** Кошелёк · доступно: the same balances Кошелёк shows (rules/wallet.js). @param {any} s */
 function walletBlock(s) {
-  const b = balances(s, s.persona);
+  const b = s.wallet;
   const [int, cents] = money(b.available).split(".");
   const stat = (/** @type {string} */ l, /** @type {number} */ v) =>
     `<div><span class="hm">${l}</span><strong class="num nw">${money(v)}</strong></div>`;
@@ -193,7 +195,8 @@ function summaries(s) {
     "#/settings":
       ({ auto: "Авто", lite: "Lite", pro: "Pro" })[/** @type {"auto"} */ (s.lite_pro)] ?? "",
     "#/support": "чат с командой",
-    "#": shortDateTime(s.now).replace(",", ""), // live sim clock, «29 ноя 15:45»
+    // live sim clock, «29 ноя 15:45»; on the core the row is «Войти как» and the clock is the admin's
+    "#": s.mode === "api" ? "" : shortDateTime(s.now).replace(",", ""),
   });
 }
 
