@@ -69,7 +69,9 @@ export function orders(view, s, ctx) {
   if (t === "orders") return po.orders(box, s);
   if (t === "bids") return bids(box, s);
   if (t === "disputes") return disputes(box, s);
-  const sell = params().get("side") === "sell";
+  // no ?side: Покупка, unless the user has sell ads and no buy ads
+  const side = params().get("side");
+  const sell = side ? side === "sell" : !s.buy_ads.mine.length && !!s.cabinet?.ads?.length;
   box.innerHTML = `<div class="pr-tabs hb-side" role="tablist" id="hb-side">${
     [["buy", "Покупка"], ["sell", "Продажа"]].map(([k, l]) =>
       `<a role="tab" href="#/orders?t=ads&side=${k}" data-side="${k}" aria-selected="${
@@ -78,7 +80,9 @@ export function orders(view, s, ctx) {
     ).join("")
   }</div><div class="hb-ads"></div>`;
   const ads = /** @type {HTMLElement} */ (box.querySelector(".hb-ads"));
-  return sell ? po.myAds(ads, s, ctx) : po.buyads(ads, s, ctx);
+  sell ? po.myAds(ads, s, ctx) : po.buyads(ads, s, ctx);
+  // Lite's own Покупка/Продажа switch would be a hidden twin of ours (taps and text lookups hit it)
+  ads.querySelector(".p2-seg")?.remove();
 }
 
 const LOT_CLS = /** @type {Record<string, string>} */ ({

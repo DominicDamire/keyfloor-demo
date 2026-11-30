@@ -276,9 +276,11 @@ async function render() {
   const me = `<a class="me" href="#/profile" aria-label="Профиль"${
     hash === "#/profile" ? ' aria-current="page"' : ""
   }>${esc(initials(s))}</a>`;
+  // Pro: a root header reads as the lit tab (Ордера, not «Мои заказы»); Lite keeps the route title
+  const rootTitle = lp === "pro" ? nav.tabOf(lp, hash)?.[1] ?? title : title;
   $("ah").innerHTML = root
     ? `<img src="./assets/brand/keyfloor-3.svg" alt="KeyFloor" height="22"><span class="ah-t">${
-      esc(title)
+      esc(rootTitle)
     }</span><span class="sp"></span>${seg}${me}`
     : `<a class="back" href="#" data-back>${
       svg('<path d="m15 6-6 6 6 6"/>', 20)

@@ -85,11 +85,6 @@
   color: var(--ink3);
 }
 
-/* Lite's own Продажа / Покупка switch: the Объявления sub-tabs above do that inside the hub */
-.hb-ads .p2-seg:has([data-go="#/my-ads"], [data-buy]) {
-  display: none;
-}
-
 /* Ставки: narrow % column, room for the model name and the status word */
 #hb-bids .po-h,
 #hb-bids .po-r {
