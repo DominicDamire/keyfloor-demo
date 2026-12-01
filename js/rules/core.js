@@ -1,7 +1,7 @@
 // @ts-check
 // Rules core: settings defaults, quote, D(v), volume limit, holds, badges; pending and
 // deposit releases on the sim clock. Deterministic: reads only state (state.now = sim clock).
-import { bal, move } from "../ledger.js?v=061c0ce";
+import { bal, move } from "../ledger.js?v=4beb2db";
 
 export const DAY = 86400e3;
 export const M = 1e6; // micro-USD per USD

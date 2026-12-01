@@ -2,11 +2,11 @@
 // Offline backend of api.js: the core's /api/market/v1 paths run on the local engine
 // (rules/*.js inside store.commit) and answer the same JSON the core does. Each slice adds
 // its paths in its own section. A rules `throw new Error(text)` becomes a 422 with that text.
-import * as store from "./store.js?v=061c0ce";
-import { bal } from "./ledger.js?v=061c0ce";
-import { login, PERSON, personas, useCatalogRows } from "./sim.js?v=061c0ce";
-import { buy, buyError } from "./rules/orders.js?v=061c0ce";
-import { history, wallet } from "./rules/wallet.js?v=061c0ce";
+import * as store from "./store.js?v=4beb2db";
+import { bal } from "./ledger.js?v=4beb2db";
+import { login, PERSON, personas, useCatalogRows } from "./sim.js?v=4beb2db";
+import { buy, buyError } from "./rules/orders.js?v=4beb2db";
+import { history, wallet } from "./rules/wallet.js?v=4beb2db";
 // slice 2
 import {
   customPeriod,
@@ -16,8 +16,8 @@ import {
   statement,
   statementCsv,
   topup,
-} from "./rules/wallet.js?v=061c0ce";
-import { check } from "./rules/gateway.js?v=061c0ce";
+} from "./rules/wallet.js?v=4beb2db";
+import { check } from "./rules/gateway.js?v=4beb2db";
 import {
   addKey,
   cabinet,
@@ -27,9 +27,9 @@ import {
   saveAd,
   sellerOf,
   setAdOn,
-} from "./rules/seller.js?v=061c0ce";
-import { openDispute, roleOf, sendMessage, view as chatView } from "./rules/disputes.js?v=061c0ce";
-import { esc, NO_FREE, NO_PRICE } from "./fmt.js?v=061c0ce";
+} from "./rules/seller.js?v=4beb2db";
+import { openDispute, roleOf, sendMessage, view as chatView } from "./rules/disputes.js?v=4beb2db";
+import { esc, NO_FREE, NO_PRICE } from "./fmt.js?v=4beb2db";
 // slice 5
 import {
   buyerOf,
@@ -39,7 +39,7 @@ import {
   postAd,
   resumeAd,
   sell as sellInto,
-} from "./rules/buyads.js?v=061c0ce";
+} from "./rules/buyads.js?v=4beb2db";
 // slice 6
 import {
   cancel as cancelTender,
@@ -48,8 +48,8 @@ import {
   pick,
   placeBid,
   withdraw,
-} from "./rules/tenders.js?v=061c0ce";
-import { bid as lotBid, cancelLot, createLot, minBid, shortfall } from "./rules/auction.js?v=061c0ce";
+} from "./rules/tenders.js?v=4beb2db";
+import { bid as lotBid, cancelLot, createLot, minBid, shortfall } from "./rules/auction.js?v=4beb2db";
 
 /** The core's ref_label: «withdrawal:7» → «Вывод #7»; an unknown tag stays as it is, null stays. */
 const REF_LABEL = /** @type {Record<string, string>} */ ({

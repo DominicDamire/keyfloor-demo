@@ -2,11 +2,11 @@
 // State: load/save/reset in localStorage `keyfloor.sim`, commit/subscribe, ids, notifications.
 // The «Lite · Pro» view is a device setting in its own key `keyfloor.lite_pro`: a reset or a
 // reseed of the sim keeps it.
-import { buildSeed } from "./seed/index.js?v=061c0ce";
+import { buildSeed } from "./seed/index.js?v=4beb2db";
 
 export const KEY = "keyfloor.sim";
 export const LP_KEY = "keyfloor.lite_pro";
-export const DATA_VERSION = 2;
+export const DATA_VERSION = 3;
 export const RESEED_NOTICE = "Данные обновлены до новой версии";
 export const SAVE_NOTICE =
   "Не удалось сохранить данные: память браузера заполнена. После перезагрузки изменения пропадут.";

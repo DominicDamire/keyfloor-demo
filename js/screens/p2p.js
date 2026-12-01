@@ -1,11 +1,11 @@
 // @ts-check
 // П2П root (Купить / Продать), the buy flow (Сумма → Оплата → Заказ открыт), order detail and
 // «Мои заказы». Boards: P2P.dc.html, Buy.dc.html, Order.dc.html.
-import { dateTime, esc, money, shortDateTime } from "../fmt.js?v=061c0ce";
-import { isMerchant, quote } from "../rules/core.js?v=061c0ce";
-import { listAds, shopName, usd } from "../rules/orders.js?v=061c0ce";
-import { myIds } from "./profile.js?v=061c0ce";
-import * as picker from "./picker.js?v=061c0ce";
+import { dateTime, esc, money, shortDateTime } from "../fmt.js?v=4beb2db";
+import { isMerchant, quote } from "../rules/core.js?v=4beb2db";
+import { listAds, shopName, usd } from "../rules/orders.js?v=4beb2db";
+import { myIds } from "./profile.js?v=4beb2db";
+import * as picker from "./picker.js?v=4beb2db";
 
 const PROVIDERS = [
   ["OpenAI", "openai"],
@@ -420,7 +420,11 @@ export function buy(view, s, ctx) {
 
 /** @param {HTMLElement} view @param {any} s @param {any} ctx @param {any} ad @param {any} u @param {number|null} buyer */
 function amountStep(view, s, ctx, ad, u, buyer) {
-  const start = Math.min(20e6, ad.max_usd);
+  const hi = Math.min(ad.max_usd, ad.volume_usd);
+  // presets only inside the ad's limits and what is left; none fit → its min and max
+  const fits = [5, 20, 50, 100].map((x) => x * 1e6).filter((x) => x >= ad.min_usd && x <= hi);
+  const pre = fits.length ? fits : [...new Set([ad.min_usd, hi])];
+  const start = Math.min(Math.max(20e6, ad.min_usd), hi);
   view.innerHTML = `${
     stepper(1, [["Продавец", shopName(u)], ["Сумма", "пакет"], ["Оплата", "в эскроу"]])
   }
@@ -444,7 +448,7 @@ function amountStep(view, s, ctx, ad, u, buyer) {
     start / 1e6
   }"><small>USD</small></div>
     <div class="p2-chips p2-pre">${
-    [5, 20, 50, 100].map((x) => `<button type="button" class="chip" data-v="${x}">$${x}</button>`)
+    pre.map((x) => `<button type="button" class="chip" data-v="${x / 1e6}">${usd(x)}</button>`)
       .join("")
   }</div>
     <p class="p2-hint num">от ${usd(ad.min_usd)} до ${usd(ad.max_usd)} за заказ · остаток ${
@@ -664,7 +668,7 @@ export function order(view, s, ctx) {
 export async function receipt(ctx, id) {
   try {
     const [pdf, r] = await Promise.all([
-      import("./pdf.js?v=061c0ce"),
+      import("./pdf.js?v=4beb2db"),
       ctx.call("GET", "/receipt/" + encodeURIComponent(id)),
     ]);
     pdf.download(await pdf.receiptPdf(r), `keyfloor-receipt-${id}.pdf`, "application/pdf");
@@ -676,6 +680,20 @@ export async function receipt(ctx, id) {
 // ---- Мои заказы ----
 let tab = "bought";
 
+/** A «Мои заказы» row: Lite Сделки and Lite Главная's «Активные сделки». The counterparty is the
+ * shop on a purchase, a masked buyer on a sale. @param {any} s @param {any} o @param {boolean} bought */
+export function orderRow(s, o, bought) {
+  const n = userOf(s, o.buyer_id).username;
+  const who = bought ? shopName(userOf(s, o.seller_id)) : n[0] + "***" + n.at(-1);
+  return `<a class="p2-or" href="#/order?id=${o.id}" data-id="${o.id}"><span class="p2-mid"><span class="p2-n"><b class="num nw">${o.id}</b>${
+    statusWord(o)
+  }</span><span class="p2-ms">${model(s, o.models[0])}<span class="p2-more nw">${
+    esc(who)
+  }</span></span></span><span class="p2-r"><b class="num nw">${
+    usd(o.package_usd)
+  }</b><small class="num nw">${money(o.charged_usd)} списано</small></span></a>`;
+}
+
 /** @param {HTMLElement} view @param {any} s */
 export function orders(view, s) {
   reveal = null;
@@ -686,11 +704,6 @@ export function orders(view, s) {
     /** @type {any} */ a,
     /** @type {any} */ b,
   ) => Date.parse(b.created_at) - Date.parse(a.created_at));
-  const who = (/** @type {any} */ o) => {
-    if (tab === "bought") return shopName(userOf(s, o.seller_id));
-    const n = userOf(s, o.buyer_id).username;
-    return n[0] + "***" + n.at(-1);
-  };
   view.innerHTML = `<div class="p2-seg" role="tablist">${
     [["bought", `Купленные · ${bought.length}`], ["sold", `Проданные · ${sold.length}`]].map((
       [k, l],
@@ -702,15 +715,8 @@ export function orders(view, s) {
   }</div>${
     list.length
       ? `<div class="card p2-list" id="ord-list">${
-        list.map((/** @type {any} */ o) =>
-          `<a class="p2-or" href="#/order?id=${o.id}" data-id="${o.id}"><span class="p2-mid"><span class="p2-n"><b class="num nw">${o.id}</b>${
-            statusWord(o)
-          }</span><span class="p2-ms">${model(s, o.models[0])}<span class="p2-more nw">${
-            esc(who(o))
-          }</span></span></span><span class="p2-r"><b class="num nw">${
-            usd(o.package_usd)
-          }</b><small class="num nw">${money(o.charged_usd)} списано</small></span></a>`
-        ).join("")
+        list.map((/** @type {any} */ o) => orderRow(s, o, tab === "bought"))
+          .join("")
       }</div>`
       : `<div class="stub"><p>${
         tab === "bought" ? "Покупок пока нет." : "Продаж пока нет."

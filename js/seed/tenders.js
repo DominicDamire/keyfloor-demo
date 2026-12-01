@@ -1,9 +1,9 @@
 // @ts-check
 // SEED §d tenders tender:1–5 (objects only). Frozen budgets and bid locks are read back from
 // the opening ledger so the objects can never disagree with it.
-import { msk } from "../fmt.js?v=061c0ce";
-import { D, quote } from "../rules/core.js?v=061c0ce";
-import { nextId } from "../store.js?v=061c0ce";
+import { msk } from "../fmt.js?v=4beb2db";
+import { D, quote } from "../rules/core.js?v=4beb2db";
+import { nextId } from "../store.js?v=4beb2db";
 
 const $ = (/** @type {number} */ usd) => Math.round(usd * 1e6);
 const H = 3600e3;

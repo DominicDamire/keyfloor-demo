@@ -3,11 +3,11 @@
 // «Выставить лот». Board: Auction.dc.html. Times are sim time; nothing ticks on wall time.
 // Data: the core's /lots (min_bid, shortfall, bids with `mine`), /wallet, /keys, /cabinet via
 // ctx.call / snapshot (slice 6). Lot ends run on the core clock; the screen only re-reads.
-import { esc, money, shortDateTime } from "../fmt.js?v=061c0ce";
-import { ctaLabel, D, quote } from "../rules/core.js?v=061c0ce";
-import { usd } from "../rules/orders.js?v=061c0ce";
-import { field, wire } from "./picker.js?v=061c0ce";
-import { code, HOURS, leader, timeLeft } from "../rules/auction.js?v=061c0ce";
+import { esc, money, shortDateTime } from "../fmt.js?v=4beb2db";
+import { ctaLabel, D, quote } from "../rules/core.js?v=4beb2db";
+import { usd } from "../rules/orders.js?v=4beb2db";
+import { field, wire } from "./picker.js?v=4beb2db";
+import { code, HOURS, leader, timeLeft } from "../rules/auction.js?v=4beb2db";
 
 const MSK = 3 * 3600e3;
 const LOGOS = [["gpt", "openai"], ["claude", "claude"], ["gemini", "gemini"], ["llama", "meta"]];

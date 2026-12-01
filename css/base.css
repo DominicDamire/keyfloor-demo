@@ -526,3 +526,45 @@ html:not([data-admin]) #view .card + .card {
 .mb button:active {
   transform: scale(.97);
 }
+
+/* ---- Telegram Mini App only (tg.js sets html[data-tg]); a plain browser never matches ---- */
+:root[data-tg] {
+  color-scheme: light; /* Style A stays light in a dark Telegram: no half-theme, no forced dark */
+  --kf-top: max(
+    env(safe-area-inset-top),
+    calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px))
+  );
+  --kf-bot: max(
+    env(safe-area-inset-bottom),
+    calc(var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px))
+  );
+}
+[data-tg] .ah {
+  height: calc(52px + var(--kf-top));
+  padding-top: var(--kf-top);
+}
+[data-tg] .mk,
+[data-tg] .hb-tabs {
+  top: calc(52px + var(--kf-top)); /* sticky strips stay under the taller header */
+}
+[data-tg] .tb {
+  padding-bottom: var(--kf-bot);
+}
+[data-tg] #view {
+  padding-bottom: calc(88px + var(--kf-bot));
+}
+[data-tg] #ah .back {
+  display: none; /* Telegram's own BackButton (tg.backButton) replaces the in-app «Назад» */
+}
+[data-tg] body.pushed #view {
+  padding-bottom: calc(var(--sp-6) + var(--kf-bot));
+}
+/* the Telegram user's photo over their initials (initials show if it fails) */
+.me img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}

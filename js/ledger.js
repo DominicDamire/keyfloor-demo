@@ -1,6 +1,6 @@
 // @ts-check
 // Double-entry ledger in integer micro-USD (PRD H item shape). Σ of every txn = 0.
-import { nextId } from "./store.js?v=061c0ce";
+import { nextId } from "./store.js?v=4beb2db";
 
 /**
  * @typedef {{id:number, txn_id:number, created_at:string, kind:string, account:string,

@@ -1,8 +1,8 @@
 // @ts-check
 // SEED §d lots (objects only; their lock/freeze rows are in seed/ledger.js). Locks follow the
 // 01a call: D = 20% of V × start% (lot:1 $300, lot:2 $36). Bid times SEED does not give are null.
-import { msk } from "../fmt.js?v=061c0ce";
-import { D } from "../rules/core.js?v=061c0ce";
+import { msk } from "../fmt.js?v=4beb2db";
+import { D } from "../rules/core.js?v=4beb2db";
 
 const $ = (/** @type {number} */ usd) => Math.round(usd * 1e6);
 

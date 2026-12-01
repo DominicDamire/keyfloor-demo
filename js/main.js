@@ -1,13 +1,13 @@
 // @ts-check
 // App shell: hash router (every route pre-registered as [module, export], lazy import()),
 // header, the view's tab bar on roots (nav.js), «Назад» on pushed screens, banners, test sheet, window.__kf.
-import * as store from "./store.js?v=061c0ce";
-import { check, sum } from "./ledger.js?v=061c0ce";
-import { bindSim, renderSim } from "./sim.js?v=061c0ce";
-import { esc } from "./fmt.js?v=061c0ce";
-import * as tg from "./tg.js?v=061c0ce";
-import * as api from "./api.js?v=061c0ce";
-import * as nav from "./nav.js?v=061c0ce";
+import * as store from "./store.js?v=4beb2db";
+import { check, sum } from "./ledger.js?v=4beb2db";
+import { bindSim, PERSON, renderSim } from "./sim.js?v=4beb2db";
+import { esc } from "./fmt.js?v=4beb2db";
+import * as tg from "./tg.js?v=4beb2db";
+import * as api from "./api.js?v=4beb2db";
+import * as nav from "./nav.js?v=4beb2db";
 
 /** Reads every screen gets: header initials, the «Войти как» sheet. */
 const BASE = { me: "/me", users: "/users", personas: "/personas" };
@@ -184,7 +184,7 @@ const svg = (/** @type {string} */ d, w = 22) =>
 const mods = {};
 // a failed import (offline, or a stale module from the last deploy) is not kept: the next visit retries
 const load = (/** @type {string} */ m) =>
-  mods[m] ??= import(`./screens/${m}.js?v=061c0ce`).catch((e) => {
+  mods[m] ??= import(`./screens/${m}.js?v=4beb2db`).catch((e) => {
     delete mods[m];
     throw e;
   });
@@ -195,6 +195,18 @@ const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.get
 function initials(s) {
   if (s.persona === "admin_ops") return "AD";
   return s.users.find((/** @type {any} */ u) => u.user_id === s.persona)?.avatar ?? "—";
+}
+
+/** Header avatar: in Telegram the person group wears the Telegram user's initials (and photo); purely
+ * cosmetic, the persona's data is unchanged. Other personas keep theirs. @param {any} s */
+function face(s) {
+  const t = tg.user();
+  if (!t?.first_name || !PERSON.ids.includes(s.persona)) return esc(initials(s));
+  const ini = (t.first_name[0] + (t.last_name?.[0] ?? "")).toUpperCase();
+  const ph = /^https:\/\//.test(t.photo_url ?? "")
+    ? `<img src="${esc(t.photo_url)}" alt="" onerror="this.remove()">`
+    : "";
+  return `${esc(ini)}${ph}`;
 }
 
 /** Route key of a hash; "?…" carries screen params (#/order?id=KP-24117). @param {string} h */
@@ -322,9 +334,9 @@ async function draw() {
   // Профиль lives on the avatar (no tab), both views
   const me = `<a class="me" href="#/profile" aria-label="Профиль"${
     hash === "#/profile" ? ' aria-current="page"' : ""
-  }>${esc(initials(s))}</a>`;
-  // Pro: a root header reads as the lit tab (Сделки, not «Мои заказы»); Lite keeps the route title
-  const rootTitle = lp === "pro" ? nav.tabOf(lp, hash)?.[1] ?? title : title;
+  }>${face(s)}</a>`;
+  // a tab root's header reads as its lit tab, both views (Рынок, not «П2П»; Сделки, not «Мои заказы»)
+  const rootTitle = nav.tabOf(lp, hash)?.[1] ?? title;
   $("ah").innerHTML = root
     ? `<img src="./assets/brand/keyfloor-3-option-a.svg" alt="KeyFloor" height="22"><span class="ah-t">${
       esc(rootTitle)
@@ -339,7 +351,7 @@ async function draw() {
   mk.innerHTML = nav.strip(lp, hash);
   mk.hidden = !mk.innerHTML;
   document.body.classList.toggle("pushed", !root);
-  tg.backButton(!root, back);
+  tg.backButton(!nav.tabOf(lp, hash) || form, back); // Telegram's own «Назад»: off on tab roots only
 
   const view = $("view");
   const m = await load(mod);
@@ -367,6 +379,7 @@ async function draw() {
 }
 
 async function main() {
+  await tg.load(); // before the hash is rewritten: the SDK reads its launch params from it
   const reseeded = store.init(localStorage);
   kf.mode = await api.boot();
   if (reseeded) {

@@ -1,12 +1,12 @@
 // @ts-check
 // Профиль root, «Компания» (AC 55) and the «Уведомления» feed (stands in for the bot).
-import { esc, money, shortDateTime } from "../fmt.js?v=061c0ce";
-import { PERSON } from "../sim.js?v=061c0ce";
-import { sellerOf } from "../rules/seller.js?v=061c0ce";
-import { isMerchant, isNewSeller } from "../rules/core.js?v=061c0ce";
-import { markRead } from "../api.js?v=061c0ce";
-import { view as liteProView } from "../tg.js?v=061c0ce";
-import { litePro, setLitePro } from "../store.js?v=061c0ce";
+import { esc, money, shortDateTime } from "../fmt.js?v=4beb2db";
+import { PERSON } from "../sim.js?v=4beb2db";
+import { sellerOf } from "../rules/seller.js?v=4beb2db";
+import { isMerchant, isNewSeller } from "../rules/core.js?v=4beb2db";
+import { markRead } from "../api.js?v=4beb2db";
+import { view as liteProView } from "../tg.js?v=4beb2db";
+import { litePro, setLitePro } from "../store.js?v=4beb2db";
 
 const chev =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';

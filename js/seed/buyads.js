@@ -1,7 +1,7 @@
 // @ts-check
 // SEED §d buy ads ad:1–4 (objects only). frozen_usd is read back from the opening ledger
 // (seed/ledger.js freezes ad:1, ad:2 and ad:4) so the objects can never disagree with it.
-import { msk } from "../fmt.js?v=061c0ce";
+import { msk } from "../fmt.js?v=4beb2db";
 
 const $ = (/** @type {number} */ usd) => Math.round(usd * 1e6);
 

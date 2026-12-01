@@ -1,11 +1,11 @@
 // @ts-check
 // P2P orders: list sell ads, buy a package (purchase + deposit_lock), charge (net/fee split),
 // close when used up, expire at package_days with a refund, schedule release / deposit_release.
-import { bal, move, post } from "../ledger.js?v=061c0ce";
-import { money } from "../fmt.js?v=061c0ce";
-import { nextId, notify } from "../store.js?v=061c0ce";
-import { D, DAY, holdDays, quote } from "./core.js?v=061c0ce";
-import { tokenFor } from "./gateway.js?v=061c0ce";
+import { bal, move, post } from "../ledger.js?v=4beb2db";
+import { money } from "../fmt.js?v=4beb2db";
+import { nextId, notify } from "../store.js?v=4beb2db";
+import { D, DAY, holdDays, quote } from "./core.js?v=4beb2db";
+import { tokenFor } from "./gateway.js?v=4beb2db";
 
 /** Shop name as buyers see it. @param {any} u */
 export const shopName = (u) => u.shop_name || u.username;

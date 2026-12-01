@@ -1,17 +1,17 @@
 // @ts-check
 // Builds the SEED state. Imports every seed file; object seeds (later slices) may export
 // seed(state) and run after the ledger. They add objects only, never ledger rows.
-import { MODELS, NOW, settings, users } from "./base.js?v=061c0ce";
-import { seedLedger } from "./ledger.js?v=061c0ce";
-import * as orders from "./orders.js?v=061c0ce";
-import * as seller from "./seller.js?v=061c0ce";
-import * as buyads from "./buyads.js?v=061c0ce";
-import * as tenders from "./tenders.js?v=061c0ce";
-import * as auction from "./auction.js?v=061c0ce";
-import * as chat from "./chat.js?v=061c0ce";
-import * as wallet from "./wallet.js?v=061c0ce";
-import * as market from "./market.js?v=061c0ce";
-import { DATA_VERSION } from "../store.js?v=061c0ce";
+import { MODELS, NOW, settings, users } from "./base.js?v=4beb2db";
+import { seedLedger } from "./ledger.js?v=4beb2db";
+import * as orders from "./orders.js?v=4beb2db";
+import * as seller from "./seller.js?v=4beb2db";
+import * as buyads from "./buyads.js?v=4beb2db";
+import * as tenders from "./tenders.js?v=4beb2db";
+import * as auction from "./auction.js?v=4beb2db";
+import * as chat from "./chat.js?v=4beb2db";
+import * as wallet from "./wallet.js?v=4beb2db";
+import * as market from "./market.js?v=4beb2db";
+import { DATA_VERSION } from "../store.js?v=4beb2db";
 
 /** @type {{seed?: (s:any)=>void}[]} */
 const OBJECTS = [seller, orders, buyads, tenders, auction, chat, wallet, market];

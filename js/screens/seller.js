@@ -3,11 +3,11 @@
 // Seller keys are only ever shown as ••••last4; a pasted plaintext never reaches state.
 // Data: GET /cabinet, /keys; writes POST /keys, /keys/{id}/revoke, /sell_ads, PATCH /sell_ads/{id},
 // POST /sell_ads/{id}/on, /passport (core market API, or local-api.js on Pages).
-import { dateTime, esc, maskKey, money, shortDateTime } from "../fmt.js?v=061c0ce";
-import { ctaLabel, isNewSeller } from "../rules/core.js?v=061c0ce";
-import { usd } from "../rules/orders.js?v=061c0ce";
-import { av } from "./p2p.js?v=061c0ce";
-import { logoImg, modelRow, open } from "./picker.js?v=061c0ce";
+import { dateTime, esc, maskKey, money, shortDateTime } from "../fmt.js?v=4beb2db";
+import { ctaLabel, isNewSeller } from "../rules/core.js?v=4beb2db";
+import { usd } from "../rules/orders.js?v=4beb2db";
+import { av } from "./p2p.js?v=4beb2db";
+import { logoImg, modelRow, open } from "./picker.js?v=4beb2db";
 
 const M = 1e6;
 /** Russian plural. @param {number} n @param {[string, string, string]} w */

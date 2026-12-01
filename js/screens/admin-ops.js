@@ -3,15 +3,15 @@
 // numbers and the original chat), Выводы (approve / reject with a reason), Пользователи (search,
 // ban / unban), Тендеры · Лоты · Объявления на покупку (admin cancel), Валидатор (rejects +
 // backfill groups). Sub-pages ride on the query: #/admin/ops?t=wd · …&d=<dispute id>.
-import { esc, maskKey, money, shortDateTime } from "../fmt.js?v=061c0ce";
-import { get } from "../store.js?v=061c0ce";
-import { bal } from "../ledger.js?v=061c0ce";
-import { shopName, usd } from "../rules/orders.js?v=061c0ce";
-import { maxRefund, resolveDispute, view as chatView } from "../rules/disputes.js?v=061c0ce";
-import { decideWithdrawal } from "../rules/wallet.js?v=061c0ce";
-import { ban, banError, cancelObject, findUsers, unban } from "../rules/admin.js?v=061c0ce";
-import { code as lotCode, leader } from "../rules/auction.js?v=061c0ce";
-import { activeBids, code as tenderCode, companyName } from "../rules/tenders.js?v=061c0ce";
+import { esc, maskKey, money, shortDateTime } from "../fmt.js?v=4beb2db";
+import { get } from "../store.js?v=4beb2db";
+import { bal } from "../ledger.js?v=4beb2db";
+import { shopName, usd } from "../rules/orders.js?v=4beb2db";
+import { maxRefund, resolveDispute, view as chatView } from "../rules/disputes.js?v=4beb2db";
+import { decideWithdrawal } from "../rules/wallet.js?v=4beb2db";
+import { ban, banError, cancelObject, findUsers, unban } from "../rules/admin.js?v=4beb2db";
+import { code as lotCode, leader } from "../rules/auction.js?v=4beb2db";
+import { activeBids, code as tenderCode, companyName } from "../rules/tenders.js?v=4beb2db";
 
 /** A result or error line; it shows until the next action. */
 let msg = { text: "", bad: false };

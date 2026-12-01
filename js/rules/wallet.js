@@ -1,9 +1,9 @@
 // @ts-check
 // Кошелёк rules: balances, top up, withdraw (auto ≤ auto_withdraw_max_usd, else manual),
 // decideWithdrawal (08b), statement + CSV, receipt data. Every number comes from the ledger.
-import { bal, move } from "../ledger.js?v=061c0ce";
-import { nextId } from "../store.js?v=061c0ce";
-import { dateTime, money, msk } from "../fmt.js?v=061c0ce";
+import { bal, move } from "../ledger.js?v=4beb2db";
+import { nextId } from "../store.js?v=4beb2db";
+import { dateTime, money, msk } from "../fmt.js?v=4beb2db";
 
 export const STAMP = "СИМУЛЯТОР · не финансовый документ";
 export const NETWORKS = ["USDT TRC20", "USDT TON"];

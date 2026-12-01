@@ -2,13 +2,13 @@
 // Тендеры: root list (Открытые / Мои / Закрытые, model filter, empty state), detail (cancel,
 // bids, pick), create, bid, and «Мои тендеры и ставки». Statuses are plain coloured text.
 // Data: the core's /tenders, /orders, /keys, /wallet, /cabinet via ctx.call / snapshot (slice 6).
-import { esc, money, priceText, shortDateTime } from "../fmt.js?v=061c0ce";
-import { D, quote } from "../rules/core.js?v=061c0ce";
-import { shopName, usd } from "../rules/orders.js?v=061c0ce";
-import { activeBids, code, companyName, findTender, providerOf } from "../rules/tenders.js?v=061c0ce";
-import { av, ICON, model } from "./p2p.js?v=061c0ce";
-import { field, wire as wirePick } from "./picker.js?v=061c0ce";
-import { myIds as groupIds } from "./profile.js?v=061c0ce";
+import { esc, money, priceText, shortDateTime } from "../fmt.js?v=4beb2db";
+import { D, quote } from "../rules/core.js?v=4beb2db";
+import { shopName, usd } from "../rules/orders.js?v=4beb2db";
+import { activeBids, code, companyName, findTender, providerOf } from "../rules/tenders.js?v=4beb2db";
+import { av, ICON, model } from "./p2p.js?v=4beb2db";
+import { field, wire as wirePick } from "./picker.js?v=4beb2db";
+import { myIds as groupIds } from "./profile.js?v=4beb2db";
 
 /** Ids the viewer acts as: the core knows only the caller; the local demo the person group.
  * @param {any} s */

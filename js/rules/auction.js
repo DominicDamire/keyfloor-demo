@@ -1,11 +1,11 @@
 // @ts-check
 // Auction: post a lot (deposit lock), bid (freeze, outbid unfrozen at once, anti-snipe), seller
 // cancel without bids, lot_end → order (source "auction") or no_bids + deposit_release.
-import { bal, move } from "../ledger.js?v=061c0ce";
-import { money } from "../fmt.js?v=061c0ce";
-import { nextId, notify } from "../store.js?v=061c0ce";
-import { D, quote } from "./core.js?v=061c0ce";
-import { openOrder, usd } from "./orders.js?v=061c0ce";
+import { bal, move } from "../ledger.js?v=4beb2db";
+import { money } from "../fmt.js?v=4beb2db";
+import { nextId, notify } from "../store.js?v=4beb2db";
+import { D, quote } from "./core.js?v=4beb2db";
+import { openOrder, usd } from "./orders.js?v=4beb2db";
 
 export const HOURS = [1, 6, 24, 72]; // ROLLOUT presets: 1 ч / 6 ч / 24 ч / 3 дня
 const H = 3600e3;

@@ -1,6 +1,6 @@
 // @ts-check
 // SEED §d withdrawals (objects only; their ledger rows live in seed/ledger.js).
-import { msk } from "../fmt.js?v=061c0ce";
+import { msk } from "../fmt.js?v=4beb2db";
 
 /** [user_id, $, status, MSK time, network, address_masked, auto] */
 const W = /** @type {const} */ ([

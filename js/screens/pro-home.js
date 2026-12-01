@@ -2,7 +2,7 @@
 // Главная, both views (#/home), and Pro «Торговля» (#/trade). Pro: a dense Binance-style home —
 // total assets + Пополнить / Вывести / Купить / Продать, open orders and active ads, live tenders
 // and lots, the top models table, the latest notifications. Lite: balance, a big Купить and
-// Продать, the 3 most popular models. Every number is a read the route already takes
+// Продать, up to 8 popular models, the latest 3 active deals. Every number is a read the route already takes
 // (main.js HOME_READS); nothing here writes.
 //
 // Refero references (30.11): df35a38d-e6b6-4cc6-a1dc-bff5c37b37ef (Coinbase home: actions row,
@@ -15,10 +15,10 @@
 //     on offer (pro.js markets() order), not the most traded;
 //  2. no price history (pro-1 GAP 2): the chart cell is drawn only for the board's seed series
 //     models (p2p.js TICK) and is empty for the rest.
-import { esc, money, shortDateTime } from "../fmt.js?v=061c0ce";
-import { chg, kusd, market, markets } from "./pro.js?v=061c0ce";
-import { lg, logo, preset, spark } from "./p2p.js?v=061c0ce";
-import { myIds } from "./profile.js?v=061c0ce";
+import { esc, money, shortDateTime } from "../fmt.js?v=4beb2db";
+import { chg, kusd, market, markets } from "./pro.js?v=4beb2db";
+import { lg, logo, orderRow, preset, spark } from "./p2p.js?v=4beb2db";
+import { myIds } from "./profile.js?v=4beb2db";
 
 const FINISHED = ["closed", "expired", "refunded"]; // pro-orders.js: an order past these is open
 const ic = (/** @type {string} */ d) =>
@@ -35,14 +35,19 @@ const QA = [
   ],
 ];
 
+/** My open deals, newest first. Pure. @param {any} s @param {string[]} me */
+const open = (s, me) =>
+  (s.orders ?? []).filter((/** @type {any} */ o) =>
+    (me.includes(o.buyer_id) || me.includes(o.seller_id)) && !FINISHED.includes(o.status)
+  ).sort((/** @type {any} */ a, /** @type {any} */ b) =>
+    Date.parse(b.created_at) - Date.parse(a.created_at)
+  );
+
 /** The home's counts, from the route's reads. Pure. @param {any} s */
 export function counts(s) {
   const me = myIds(s);
   return {
-    orders:
-      (s.orders ?? []).filter((/** @type {any} */ o) =>
-        (me.includes(o.buyer_id) || me.includes(o.seller_id)) && !FINISHED.includes(o.status)
-      ).length,
+    orders: open(s, me).length,
     ads: (s.cabinet?.ads ?? []).filter((/** @type {any} */ a) => a.on).length +
       (s.buy_ads?.mine ?? []).filter((/** @type {any} */ a) => a.status === "active").length,
     tenders:
@@ -52,7 +57,7 @@ export function counts(s) {
   };
 }
 
-/** A top-models row: model + «доступно до», best %, the 7-day line only where it exists. @param {import("./pro.js?v=061c0ce").Market} r */
+/** A top-models row: model + «доступно до», best %, the 7-day line only where it exists. @param {import("./pro.js?v=4beb2db").Market} r */
 const row = (r) =>
   `<a class="pr-mr" role="row" href="#/trade?m=${encodeURIComponent(r.id)}" data-m="${esc(r.id)}">
     <span class="pr-mn" role="cell">${lg(logo(r.id))}<span><b class="nw">${
@@ -117,7 +122,9 @@ const DEALS =
 
 /** Lite Главная: core only (balance, deals, Купить / Продать, best prices). @param {HTMLElement} view @param {any} s */
 export function lite(view, s) {
-  const top = markets(s).filter((r) => r.best !== null).slice(0, 3); // CONTRACT GAP 1
+  const top = markets(s).filter((r) => r.best !== null).slice(0, 8); // CONTRACT GAP 1
+  const me = myIds(s);
+  const deals = open(s, me).slice(0, 3);
   view.innerHTML = `
     ${
     s.wallet
@@ -141,7 +148,15 @@ export function lite(view, s) {
         kusd(r.volume)
       }</small></span><b class="num nw">от ${/** @type {number} */ (r.best).toFixed(1)}%</b></a>`
     ).join("")
-  }</div>`;
+  }</div>
+    <div class="ph-h"><b>Активные сделки</b><a class="lk" href="#/orders">Все</a></div>
+    ${
+    deals.length
+      ? `<div class="card p2-list" id="lh-ord">${
+        deals.map((/** @type {any} */ o) => orderRow(s, o, me.includes(o.buyer_id))).join("")
+      }</div>`
+      : '<p class="pr-none" id="lh-ord">Активных сделок нет.</p>'
+  }`;
   view.onclick = (e) => {
     const t = /** @type {HTMLElement} */ (e.target);
     const b = /** @type {HTMLElement|null} */ (t.closest("[data-side]"));

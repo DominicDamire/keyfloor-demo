@@ -7,12 +7,12 @@
 // CONTRACT GAP (pro-orders): a sell ad (/cabinet `ads`) carries no fill history: no amount sold,
 // order count or last order per ad, so the Продажа table has no «Продано» / «Заказы» columns
 // (buy ads do carry order_ids and remaining_usd, so Покупка has them).
-import { esc, money, shortDateTime } from "../fmt.js?v=061c0ce";
-import { shopName, usd } from "../rules/orders.js?v=061c0ce";
-import { disputeRow, forget, lg, logo, receipt, statusWord, TICK } from "./p2p.js?v=061c0ce";
-import { buyads as liteBuyads } from "./buyads.js?v=061c0ce";
-import { myAds as liteMyAds } from "./seller.js?v=061c0ce";
-import { myIds } from "./profile.js?v=061c0ce";
+import { esc, money, shortDateTime } from "../fmt.js?v=4beb2db";
+import { shopName, usd } from "../rules/orders.js?v=4beb2db";
+import { disputeRow, forget, lg, logo, receipt, statusWord, TICK } from "./p2p.js?v=4beb2db";
+import { buyads as liteBuyads } from "./buyads.js?v=4beb2db";
+import { myAds as liteMyAds } from "./seller.js?v=4beb2db";
+import { myIds } from "./profile.js?v=4beb2db";
 
 /** @param {any} s @param {number} id */
 const userOf = (s, id) => s.users.find((/** @type {any} */ u) => u.user_id === id);

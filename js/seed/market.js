@@ -6,11 +6,11 @@
 // ids from assets/catalog/catalog.json (tests/seed-market.test.js checks each one exists).
 // Unlike the other seed files this one also writes ledger rows (history), then re-sorts the
 // ledger by time. Existing users 1–23 end with exactly the wallet the opening ledger gave them.
-import { move, post } from "../ledger.js?v=061c0ce";
-import { D, DAY, quote } from "../rules/core.js?v=061c0ce";
-import { DEMO_ID0, DEMO_KEYS, nextId } from "../store.js?v=061c0ce";
-import { tokenFor } from "../rules/gateway.js?v=061c0ce";
-import { user as mkUser } from "./base.js?v=061c0ce";
+import { move, post } from "../ledger.js?v=4beb2db";
+import { D, DAY, quote } from "../rules/core.js?v=4beb2db";
+import { DEMO_ID0, DEMO_KEYS, nextId } from "../store.js?v=4beb2db";
+import { tokenFor } from "../rules/gateway.js?v=4beb2db";
+import { user as mkUser } from "./base.js?v=4beb2db";
 
 const H = 3600e3;
 const $ = (/** @type {number} */ usd) => Math.round(usd * 1e6);
@@ -1229,6 +1229,40 @@ export function seed(s) {
       reason: null,
       ledger_txn_id: txn,
     });
+  }
+  // ---- bid book: 3–6 live buy requests under the best ask on each of the 18 market models ----
+  // Own PRNG stream and posted after the whole history ran, so every row above keeps its id and
+  // txn. Each freeze is stamped after the buyer's last row, so their history never goes negative.
+  r = prng(20261201);
+  for (const [model, , kind, , base] of MODELS.slice(0, 18)) {
+    const asks = s.sell_ads.filter((/** @type {any} */ a) => a.on && a.models.includes(model));
+    let pct = Math.min(base, ...asks.map((/** @type {any} */ a) => a.pct)) - 0.5 - int(0, 2) / 2;
+    for (const buyer of shuffle(newBuyerIds).slice(0, int(3, 6))) {
+      const vol = round5(kind !== "text" ? int(40, 400) : int(60, 2500), 10);
+      const t = Math.min(NOW - 60e3, Math.max(ago(int(1, 40)), (lastAt[buyer] || 0) + 5 * 60e3));
+      const a = {
+        id: own("ad"),
+        user_id: buyer,
+        model,
+        max_pct: pct,
+        volume_usd: $(vol),
+        min_order_usd: $(Math.min(vol, pick([10, 20, 20, 50]))),
+        remaining_usd: $(vol),
+        frozen_usd: 0,
+        status: "active",
+        order_ids: /** @type {string[]} */ ([]),
+        created_at: iso(t),
+        cancelled: false,
+      };
+      s.buy_ads.push(a);
+      myBuyAds.push(a);
+      mv("freeze", U(buyer, "available"), U(buyer, "frozen"), quote($(vol), pct), {
+        at: iso(t),
+        ref: "ad:" + a.id,
+        memo: "заморозка под заявку",
+      });
+      pct -= int(1, 4) / 2; // next level 0.5–2 п.п. lower
+    }
   }
   // the money the objects hold is read back from the ledger, as the other seed files do
   const frozenOf = (/** @type {string} */ ref) =>

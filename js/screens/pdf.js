@@ -1,8 +1,8 @@
 // @ts-check
 // Real Cyrillic PDFs: «Выписка» and «Чек (PDF)». pdf-lib + fontkit + Inter are vendored in
 // app/vendor/ and loaded by a script tag on the first PDF. Every page carries the stamp.
-import { dateTime, money } from "../fmt.js?v=061c0ce";
-import { STAMP } from "../rules/wallet.js?v=061c0ce";
+import { dateTime, money } from "../fmt.js?v=4beb2db";
+import { STAMP } from "../rules/wallet.js?v=4beb2db";
 
 /** @type {Promise<any>|null} */
 let libs = null;
