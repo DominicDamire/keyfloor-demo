@@ -3,8 +3,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin: 2px 0 12px;
+  gap: var(--sp-3);
+  margin: 2px 0 var(--sp-3);
 }
 .au-top h1 {
   margin: 0;
@@ -15,15 +15,15 @@
 }
 .au-new {
   font-size: 14px;
-  gap: 4px;
+  gap: var(--sp-1);
 }
 .au-tabs {
   display: flex;
-  gap: 6px;
+  gap: var(--sp-2);
   overflow-x: auto;
   scrollbar-width: none;
   margin: 0 -16px;
-  padding: 0 16px;
+  padding: 0 var(--sp-4);
 }
 .au-tabs::-webkit-scrollbar {
   display: none;
@@ -31,7 +31,7 @@
 .au-tabs button {
   flex: none;
   height: 34px;
-  padding: 0 10px;
+  padding: 0 var(--sp-3);
   border: 0;
   border-radius: var(--r-row);
   background: var(--fill);
@@ -44,19 +44,19 @@
   color: #fff;
 }
 .au-sum {
-  margin: 10px 0 10px;
+  margin: var(--sp-2) 0 var(--sp-2);
   font-size: 12.5px;
 }
 .au-none {
-  margin: 16px 2px;
+  margin: var(--sp-4) 2px;
   font-size: 13.5px;
   color: var(--ink3);
 }
 .au-h {
-  margin-top: 22px;
+  margin-top: var(--sp-6);
 }
 .au-h + .au-list {
-  margin-top: 10px;
+  margin-top: var(--sp-2);
 }
 .au-list {
   overflow: hidden;
@@ -64,8 +64,8 @@
 .au-lot {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
   color: inherit;
   text-decoration: none;
 }
@@ -127,7 +127,7 @@
 .au-left {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--sp-1);
   font-size: 13px;
   font-weight: 600;
   color: var(--ink);
@@ -150,8 +150,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
-  padding: 28px 2px;
+  gap: var(--sp-3);
+  padding: var(--sp-6) 2px;
 }
 .au-empty b {
   font-size: 16px;
@@ -165,11 +165,11 @@
 
 /* lot detail */
 .au-head {
-  padding: 14px;
+  padding: var(--sp-4);
 }
 .au-head > small {
   display: block;
-  margin-top: 4px;
+  margin-top: var(--sp-1);
   font-size: 13px;
   color: var(--ink3);
 }
@@ -183,9 +183,9 @@
 .au-timer {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 12px;
-  margin-top: 12px;
-  padding-top: 12px;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
   border-top: 1px solid var(--ln);
 }
 .au-timer > div:last-child {
@@ -199,8 +199,8 @@
   letter-spacing: -.02em;
 }
 .au-won {
-  margin-top: 12px;
-  padding: 12px 14px;
+  margin-top: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
 }
 .au-won b {
   font-size: 15px;
@@ -208,13 +208,13 @@
 }
 .au-won > small:last-child {
   display: block;
-  margin-top: 4px;
+  margin-top: var(--sp-1);
   font-size: 12.5px;
   color: var(--ink3);
 }
 .au-hist {
-  margin-top: 12px;
-  padding: 12px 14px 4px;
+  margin-top: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) var(--sp-1);
 }
 .au-hist .p2-h {
   display: flex;
@@ -228,9 +228,9 @@
 .au-bid {
   display: grid;
   grid-template-columns: 44px 1fr auto auto;
-  gap: 10px;
+  gap: var(--sp-3);
   align-items: baseline;
-  padding: 9px 0;
+  padding: var(--sp-2) 0;
   font-size: 13px;
 }
 .au-bid + .au-bid,
@@ -252,14 +252,14 @@
   color: var(--ink3);
 }
 .au-form {
-  margin-top: 4px;
+  margin-top: var(--sp-1);
 }
 .au-form .p2-kv {
-  margin-top: 14px;
+  margin-top: var(--sp-4);
 }
 #au-err,
 #ln-err {
-  margin-top: 12px;
+  margin-top: var(--sp-3);
 }
 .au-ghost {
   background: var(--fill);
@@ -270,14 +270,14 @@
 .au-2 {
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(0,1fr);
-  gap: 10px;
+  gap: var(--sp-3);
 }
 .au-2 > div {
   min-width: 0;
 }
 .au-seg {
   display: flex;
-  margin-top: 8px;
+  margin-top: var(--sp-2);
 }
 .au-seg button {
   flex: 1;

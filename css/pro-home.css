@@ -8,9 +8,9 @@
   top: 52px;
   z-index: 2;
   display: flex;
-  gap: 20px;
+  gap: var(--sp-5);
   height: 40px;
-  padding: 0 16px;
+  padding: 0 var(--sp-4);
   background: #fff;
   border-bottom: 1px solid var(--ln);
 }
@@ -37,7 +37,7 @@ a.me[aria-current="page"] {
 .ph-eq {
   display: grid;
   gap: 2px;
-  margin: 2px 0 12px;
+  margin: 2px 0 var(--sp-3);
 }
 .ph-eq small {
   font-size: 12px;
@@ -52,13 +52,13 @@ a.me[aria-current="page"] {
 .ph-qa {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin: 0 0 14px;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-4);
 }
 .ph-qa a {
   display: grid;
   justify-items: center;
-  gap: 5px;
+  gap: var(--sp-1);
   font-size: 12px;
   font-weight: 500;
   color: var(--ink);
@@ -78,13 +78,13 @@ a.me[aria-current="page"] {
 .ph-ct {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  margin: 0 -16px 4px;
+  margin: 0 -16px var(--sp-1);
   border-block: 1px solid var(--ln);
 }
 .ph-ct a {
   display: grid;
   gap: 1px;
-  padding: 9px 16px;
+  padding: var(--sp-2) var(--sp-4);
   color: var(--ink);
 }
 .ph-ct a:nth-child(odd) {
@@ -111,7 +111,7 @@ a.me[aria-current="page"] {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin: 16px 0 6px;
+  margin: var(--sp-4) 0 var(--sp-2);
 }
 .ph-h b {
   font-size: 15px;
@@ -125,8 +125,8 @@ a.me[aria-current="page"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 10px;
-  padding: 10px 16px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
   border-bottom: 1px solid var(--ln);
   font-size: 13px;
   color: var(--ink);
@@ -146,7 +146,7 @@ a.me[aria-current="page"] {
   display: grid;
   justify-items: start;
   gap: 2px;
-  margin: 4px 0 14px;
+  margin: var(--sp-1) 0 var(--sp-4);
 }
 .lh-bal small {
   font-size: 13px;
@@ -161,8 +161,8 @@ a.me[aria-current="page"] {
 .lh-acts {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 0 0 8px;
+  gap: var(--sp-3);
+  margin: 0 0 var(--sp-2);
 }
 .lh-acts .btn {
   height: 52px;
@@ -172,9 +172,9 @@ a.me[aria-current="page"] {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   min-height: 60px;
-  padding: 0 16px;
+  padding: 0 var(--sp-4);
   border-bottom: 1px solid var(--ln);
   color: var(--ink);
 }

@@ -5,10 +5,10 @@
 .pm-q {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   height: 36px;
-  margin: 0 0 4px;
-  padding: 0 12px;
+  margin: 0 0 var(--sp-1);
+  padding: 0 var(--sp-3);
   border-radius: var(--r-input);
   background: var(--field);
   color: var(--ink3);
@@ -33,9 +33,9 @@
 
 .pm-prov {
   display: flex;
-  gap: 6px;
-  margin: 10px -16px 8px;
-  padding: 0 16px;
+  gap: var(--sp-2);
+  margin: var(--sp-2) -16px var(--sp-2);
+  padding: 0 var(--sp-4);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -61,8 +61,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px 54px 48px;
   align-items: center;
-  column-gap: 6px;
-  padding: 0 16px;
+  column-gap: var(--sp-2);
+  padding: 0 var(--sp-4);
 }
 .pm-tb.nc .pm-h,
 .pm-tb.nc .pm-r {
@@ -97,8 +97,8 @@
 
 .pm-r {
   min-height: 54px;
-  padding-top: 7px;
-  padding-bottom: 7px;
+  padding-top: var(--sp-2);
+  padding-bottom: var(--sp-2);
   box-sizing: border-box;
   border-bottom: 1px solid var(--ln);
   color: var(--ink);
@@ -110,7 +110,7 @@
 .pm-nm {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--sp-2);
   min-width: 0;
 }
 .pm-nm > span {
@@ -136,7 +136,7 @@
   place-items: center;
   width: 24px;
   height: 28px;
-  margin: 0 -4px 0 -6px;
+  margin: 0 -4px 0 -8px;
   padding: 0;
   border: 0;
   background: none;
@@ -174,7 +174,7 @@
   opacity: .5;
 }
 .pm-pad {
-  padding: 18px 0 4px;
+  padding: var(--sp-4) 0 var(--sp-1);
   font-size: 13px;
   color: var(--ink3);
 }
@@ -183,11 +183,11 @@
 }
 /* Тендеры / Аукцион tables under the tabs */
 #pm-body > .pr-sum:first-child {
-  margin-top: 10px;
+  margin-top: var(--sp-2);
 }
 
 .pm-all {
   display: block;
-  margin: 2px 16px 8px;
+  margin: 2px var(--sp-4) var(--sp-2);
   min-height: 32px;
 }

@@ -1,12 +1,12 @@
 /* Кошелёк (07): flat card with a big tabular number. No gradient, no glow, no pills; radii ≤ 12. */
 .wl-sub {
-  margin: 0 0 14px;
+  margin: 0 0 var(--sp-4);
   font-size: 14px;
   line-height: 1.45;
   color: var(--ink2);
 }
 .wl-card {
-  padding: 20px 16px 16px;
+  padding: var(--sp-5) var(--sp-4) var(--sp-4);
 }
 .wl-l {
   font-size: 13.5px;
@@ -14,7 +14,7 @@
   color: var(--ink2);
 }
 .wl-big {
-  margin-top: 6px;
+  margin-top: var(--sp-2);
   font-size: 40px;
   font-weight: 700;
   letter-spacing: -.03em;
@@ -25,15 +25,15 @@
 .wl-acts {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
 }
 .wl-acts .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 0 18px;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4);
   height: 46px;
 }
 .wl-pri {
@@ -52,7 +52,7 @@
   display: flex;
   gap: 3px;
   height: 8px;
-  margin-top: 20px;
+  margin-top: var(--sp-5);
 }
 .wl-bar i {
   min-width: 4px;
@@ -70,18 +70,18 @@
 .wl-tiles {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 16px;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
 }
 .wl-tile {
-  padding: 14px 16px;
+  padding: var(--sp-4) var(--sp-4);
   border-radius: var(--r-card);
   background: var(--fill);
 }
 .wl-tl {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   font-size: 13px;
   font-weight: 500;
   color: var(--ink2);
@@ -93,7 +93,7 @@
   flex: none;
 }
 .wl-tv {
-  margin-top: 8px;
+  margin-top: var(--sp-2);
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -.02em;
@@ -101,15 +101,15 @@
 }
 .wl-tile small {
   display: block;
-  margin-top: 6px;
+  margin-top: var(--sp-2);
   font-size: 12.5px;
   color: var(--ink2);
 }
 .wl-g {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  gap: 8px 12px;
-  margin: 14px 0 0;
+  gap: var(--sp-2) var(--sp-3);
+  margin: var(--sp-4) 0 0;
 }
 .wl-g div,
 .wl-kv div {
@@ -129,8 +129,8 @@
   font-variant-numeric: tabular-nums;
 }
 .wl-flash {
-  margin: 12px 0 0;
-  padding: 10px 12px;
+  margin: var(--sp-3) 0 0;
+  padding: var(--sp-2) var(--sp-3);
   border-radius: var(--r-row);
   background: var(--upt);
   color: var(--up);
@@ -141,8 +141,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  margin: 24px 0 10px;
+  gap: var(--sp-3);
+  margin: var(--sp-6) 0 var(--sp-2);
 }
 .wl-h h3 {
   margin: 0;
@@ -153,15 +153,15 @@
 .wl-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 10px;
-  padding: 4px;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-2);
+  padding: var(--sp-1);
   border-radius: var(--r-card);
   background: var(--fill);
 }
 .wl-tabs button {
   height: 34px;
-  padding: 0 12px;
+  padding: 0 var(--sp-3);
   border: 0;
   border-radius: var(--r-row);
   background: none;
@@ -186,8 +186,8 @@
 .wl-r {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
 }
 .wl-r + .wl-r {
   border-top: 1px solid var(--ln);
@@ -256,25 +256,25 @@
   color: var(--up)!important;
 }
 .wl-foot {
-  margin: 10px 2px 0;
+  margin: var(--sp-2) 2px 0;
   font-size: 12.5px;
   color: var(--ink3);
 }
 .wl-f {
-  padding: 16px;
+  padding: var(--sp-4);
 }
 .wl-f .btn {
   width: 100%;
-  margin-top: 4px;
+  margin-top: var(--sp-1);
 }
 .wl-f .wl-acts .btn {
   margin-top: 0;
 }
 .wl-mt {
-  margin-top: 12px;
+  margin-top: var(--sp-3);
 }
 .wl-hint {
-  margin: 8px 0 12px;
+  margin: var(--sp-2) 0 var(--sp-3);
 }
 .wl-2fa {
   font-size: 13.5px;
@@ -282,7 +282,7 @@
 }
 .wl-2fa small {
   flex-basis: 100%;
-  padding-left: 28px;
+  padding-left: var(--sp-6);
   font-size: 12px;
   font-weight: 400;
   color: var(--ink3);
@@ -296,18 +296,18 @@
 .wl-dates {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
 }
 .wl-dates .inp {
-  margin-top: 4px;
+  margin-top: var(--sp-1);
   font-size: 14px;
 }
 .wl-kv {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px 16px;
-  margin: 10px 0 12px;
+  gap: var(--sp-3) var(--sp-4);
+  margin: var(--sp-2) 0 var(--sp-3);
 }
 .wl-t {
   width: 100%;
@@ -319,7 +319,7 @@
   font-size: 12px;
   font-weight: 500;
   color: var(--ink3);
-  padding: 6px 0;
+  padding: var(--sp-2) 0;
   border-bottom: 1px solid var(--ln);
 }
 .wl-t th:first-child,
@@ -328,7 +328,7 @@
 }
 .wl-t td {
   text-align: right;
-  padding: 7px 0;
+  padding: var(--sp-2) 0;
   border-bottom: 1px solid var(--ln);
   font-variant-numeric: tabular-nums;
 }

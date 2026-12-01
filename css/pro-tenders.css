@@ -13,8 +13,8 @@
 .pt-lr {
   display: grid;
   align-items: center;
-  column-gap: 4px;
-  padding: 0 16px;
+  column-gap: var(--sp-1);
+  padding: 0 var(--sp-4);
   height: 52px;
   border-bottom: 1px solid var(--ln);
   color: var(--ink);
@@ -99,15 +99,15 @@
 .pt-lr:not(.pt-h) {
   height: auto;
   min-height: 52px;
-  padding-top: 6px;
-  padding-bottom: 6px;
+  padding-top: var(--sp-2);
+  padding-bottom: var(--sp-2);
 }
 .pt-tr small,
 .pt-lr small {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
+  gap: var(--sp-1);
   font-size: 11px;
   color: var(--ink3);
   overflow: hidden;
@@ -134,7 +134,7 @@
   font-size: 12px;
 }
 .pt-pad {
-  padding: 14px 16px;
+  padding: var(--sp-4) var(--sp-4);
 }
 
 /* ---- detail header ---- */
@@ -155,7 +155,7 @@
 }
 .pr-kv + .pr-kv {
   border-top: 1px solid var(--ln);
-  padding-top: 10px;
+  padding-top: var(--sp-2);
 }
 
 /* ---- ladders: tender bids by % (bar = volume covered), lot bids by % ---- */
@@ -165,9 +165,9 @@
   position: relative;
   display: grid;
   align-items: center;
-  column-gap: 8px;
+  column-gap: var(--sp-2);
   height: 40px;
-  padding: 0 16px;
+  padding: 0 var(--sp-4);
   font-size: 12.5px;
   color: var(--ink2);
   border-top: 1px solid var(--ln);
@@ -224,7 +224,7 @@
 .pt-p {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 .pt-p input {
   margin: 0;
@@ -266,7 +266,7 @@ label.pt-or:has(input:checked) {
 
 /* ---- notes, inline forms, the one action ---- */
 .pt-note {
-  margin: 10px 0 0;
+  margin: var(--sp-2) 0 0;
   font-size: 12px;
   line-height: 1.45;
   color: var(--ink3);
@@ -275,9 +275,9 @@ label.pt-or:has(input:checked) {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 10px 12px;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
   border: 1px solid var(--ln);
   border-radius: var(--r-row);
   font-size: 12.5px;
@@ -293,13 +293,13 @@ label.pt-or:has(input:checked) {
   align-items: center;
   justify-content: center;
   width: 100%;
-  margin-top: 14px;
+  margin-top: var(--sp-4);
   box-sizing: border-box;
 }
 
 /* five lot tabs fit 375px without sideways scroll */
 #pt-ltabs {
-  gap: 6px;
+  gap: var(--sp-1); /* tuned to fit five tabs at 375 */
 }
 #pt-ltabs button {
   font-size: 11.5px;

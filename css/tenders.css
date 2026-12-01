@@ -2,8 +2,8 @@
 .tn-head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
 }
 .tn-head p {
   flex: 1;
@@ -31,7 +31,7 @@ a#tb-addkey {
 .tn-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sp-3);
 }
 .tn-card {
   display: block;
@@ -41,7 +41,7 @@ a#tb-addkey {
 .tn-co {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   min-width: 0;
 }
 .tn-card,
@@ -49,7 +49,7 @@ a#tb-addkey {
 .tn-frz,
 .tn-my,
 .tn-ord {
-  padding: 14px;
+  padding: var(--sp-4);
 }
 .tn-co-n {
   display: flex;
@@ -83,8 +83,8 @@ a#tb-addkey {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 10px;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
 }
 .tn-mt small {
   font-size: 12px;
@@ -93,8 +93,8 @@ a#tb-addkey {
 .tn-foot {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 10px;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
   font-size: 12px;
   color: var(--ink3);
 }
@@ -103,32 +103,32 @@ a#tb-addkey {
   font-weight: 600;
 }
 .tn-sub {
-  margin: 10px 0 0;
+  margin: var(--sp-2) 0 0;
   font-size: 12px;
   color: var(--ink3);
 }
 .tn-note {
-  margin: 12px 0 0;
+  margin: var(--sp-3) 0 0;
   font-size: 12.5px;
   color: var(--ink2);
 }
 .tn-empty {
-  padding: 32px 0;
+  padding: var(--sp-8) 0;
   text-align: center;
   color: var(--ink3);
   font-size: 14px;
 }
 .tn-empty p {
-  margin: 0 0 12px;
+  margin: 0 0 var(--sp-3);
 }
 .tn-bids {
-  padding: 0 14px;
+  padding: 0 var(--sp-4);
 }
 .tn-bid {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 0;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
 }
 .tn-bids > * + * {
   border-top: 1px solid var(--ln);
@@ -174,7 +174,7 @@ a#tb-addkey {
 .tn-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: var(--sp-3);
 }
 .tn-2 > span {
   min-width: 0;
@@ -183,7 +183,7 @@ a#tb-addkey {
   height: 52px;
 }
 .tn-frz {
-  margin-top: 16px;
+  margin-top: var(--sp-4);
 }
 .tn-frz > small {
   font-size: 12px;
@@ -193,7 +193,7 @@ a#tb-addkey {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--sp-2);
   margin-top: 2px;
 }
 .tn-frz > div span {
@@ -201,13 +201,13 @@ a#tb-addkey {
   color: var(--ink3);
 }
 .tn-keys {
-  padding: 0 14px;
+  padding: 0 var(--sp-4);
 }
 .tn-key {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 0;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
   cursor: pointer;
 }
 .tn-keys > * + * {
@@ -236,16 +236,16 @@ a#tb-addkey {
   cursor: default;
 }
 .tn-my .p2-kv {
-  margin-top: 8px;
+  margin-top: var(--sp-2);
 }
 .tn-wd {
   width: 100%;
-  margin-top: 10px;
+  margin-top: var(--sp-2);
 }
 .tn-orders {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sp-3);
 }
 .tn-ord {
   display: block;
@@ -253,14 +253,14 @@ a#tb-addkey {
   text-decoration: none;
 }
 .tn-ord .tn-co + .tn-co {
-  margin-top: 8px;
+  margin-top: var(--sp-2);
 }
 .tn-mb {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 10px 0;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0;
   color: inherit;
   text-decoration: none;
 }
@@ -278,14 +278,14 @@ a#tb-addkey {
 /* restyle C (29.11): board Tenders.dc.html at 390 — page title, bordered cards, timer tag, budget foot */
 .tn-head {
   align-items: flex-start;
-  margin: 2px 0 14px;
+  margin: 2px 0 var(--sp-4);
 }
 .tn-head > div {
   flex: 1;
   min-width: 0;
 }
 .tn-head h1 {
-  margin: 0 0 4px;
+  margin: 0 0 var(--sp-1);
   font-size: 28px;
   font-weight: 700;
   letter-spacing: -.025em;
@@ -296,14 +296,14 @@ a#tb-addkey {
   line-height: 1.35;
 }
 .tn-head .tn-btn {
-  gap: 6px;
+  gap: var(--sp-2);
   height: 40px;
-  margin-top: 4px;
-  padding: 0 14px;
+  margin-top: var(--sp-1);
+  padding: 0 var(--sp-4);
   font-size: 14px;
 }
 .tn-list {
-  gap: 12px;
+  gap: var(--sp-3);
 }
 .tn-card {
   border: 1px solid var(--ln2);
@@ -320,7 +320,7 @@ a#tb-addkey {
 }
 .tn-tag {
   flex: none;
-  padding: 2px 6px;
+  padding: 2px var(--sp-2);
   border-radius: 4px;
   background: var(--fill);
   font-size: 11.5px;
@@ -330,9 +330,9 @@ a#tb-addkey {
 .tn-left {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--sp-1);
   height: 28px;
-  padding: 0 10px;
+  padding: 0 var(--sp-3);
   border-radius: var(--r-row);
   background: var(--fill);
   font-size: 13px;
@@ -353,14 +353,14 @@ a#tb-addkey {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: 12px;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
 }
 .tn-card .tn-mt .p2-m {
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -.01em;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 .tn-card .tn-mt .lg {
   width: 20px;
@@ -373,9 +373,9 @@ a#tb-addkey {
 .tn-foot {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: 12px;
-  padding-top: 12px;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
   border-top: 1px solid var(--ln);
   font-size: 12.5px;
   color: var(--ink2);
@@ -383,7 +383,7 @@ a#tb-addkey {
 .tn-foot span:first-child {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 .tn-foot svg {
   color: var(--ink3);

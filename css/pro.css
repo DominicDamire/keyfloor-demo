@@ -5,7 +5,7 @@
 /* Lite · Pro: Dir-A .seg with buttons (style-a styles .seg span) */
 .seg button {
   height: 24px;
-  padding: 0 10px;
+  padding: 0 var(--sp-3);
   border: 0;
   border-radius: calc(var(--r-input) - 3px);
   background: transparent;
@@ -23,7 +23,7 @@
 
 /* the root header fits logo · title · switch · avatar at 375 px */
 #ah {
-  gap: 8px;
+  gap: var(--sp-2);
 }
 #ah img {
   height: 20px;
@@ -38,7 +38,7 @@
   padding: 2px;
 }
 .ah-lp button {
-  padding: 0 7px;
+  padding: 0 var(--sp-2);
 }
 
 /* Настройки: the first section sits flush under the header, no band or second hairline */
@@ -50,8 +50,8 @@ html:not([data-admin]) #view .card.set-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px 6px;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-4) var(--sp-2);
   font-size: 15px;
 }
 .set-row b {
@@ -59,12 +59,12 @@ html:not([data-admin]) #view .card.set-card {
 }
 .set-lp button {
   height: 28px;
-  padding: 0 14px;
+  padding: 0 var(--sp-4);
   font-size: 13px;
 }
 .set-hint {
   margin: 0;
-  padding: 4px 16px 14px;
+  padding: var(--sp-1) var(--sp-4) var(--sp-4);
   font-size: 12.5px;
   line-height: 1.45;
   color: var(--ink3);
@@ -74,10 +74,10 @@ html:not([data-admin]) #view .card.set-card {
 .pr-sum {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--sp-2);
   font-size: 12px;
   color: var(--ink3);
-  margin: 0 0 6px;
+  margin: 0 0 var(--sp-2);
 }
 .pr-sum b {
   color: var(--ink);
@@ -85,9 +85,9 @@ html:not([data-admin]) #view .card.set-card {
 }
 .pr-tabs {
   display: flex;
-  gap: 18px;
+  gap: var(--sp-4);
   margin: 0 -16px;
-  padding: 0 16px;
+  padding: 0 var(--sp-4);
   overflow-x: auto;
   scrollbar-width: none;
   border-bottom: 1px solid var(--ln);
@@ -119,8 +119,8 @@ html:not([data-admin]) #view .card.set-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 74px 96px;
   align-items: center;
-  column-gap: 10px;
-  padding: 0 16px;
+  column-gap: var(--sp-3);
+  padding: 0 var(--sp-4);
 }
 .pr-mh {
   height: 30px;
@@ -146,7 +146,7 @@ html:not([data-admin]) #view .card.set-card {
 .pr-mn {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--sp-2);
   min-width: 0;
 }
 .pr-mn > span {
@@ -176,7 +176,7 @@ html:not([data-admin]) #view .card.set-card {
 .pr-mc {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -192,7 +192,7 @@ html:not([data-admin]) #view .card.set-card {
   opacity: .5;
 }
 .pr-foot {
-  margin: 12px 0 0;
+  margin: var(--sp-3) 0 0;
   font-size: 12px;
   line-height: 1.5;
   color: var(--ink3);
@@ -202,7 +202,7 @@ html:not([data-admin]) #view .card.set-card {
 .pr-hd {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
 }
 .pr-hd .lg {
   width: 24px;
@@ -224,8 +224,8 @@ html:not([data-admin]) #view .card.set-card {
 .pr-px {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  margin: 10px 0 8px;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 var(--sp-2);
   font-size: 13px;
   font-weight: 600;
 }
@@ -242,8 +242,8 @@ html:not([data-admin]) #view .card.set-card {
 .pr-kv {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  padding-bottom: 12px;
+  gap: var(--sp-2);
+  padding-bottom: var(--sp-3);
 }
 .pr-kv span {
   display: grid;
@@ -259,7 +259,7 @@ html:not([data-admin]) #view .card.set-card {
   font-weight: 600;
 }
 .pr-cc {
-  padding: 12px 16px 10px;
+  padding: var(--sp-3) var(--sp-4) var(--sp-2);
 }
 .pr-ct {
   display: flex;
@@ -267,7 +267,7 @@ html:not([data-admin]) #view .card.set-card {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--ink2);
-  margin-bottom: 8px;
+  margin-bottom: var(--sp-2);
 }
 .pr-ch {
   display: block;
@@ -277,13 +277,13 @@ html:not([data-admin]) #view .card.set-card {
 .pr-ax {
   display: flex;
   justify-content: space-between;
-  margin-top: 4px;
+  margin-top: var(--sp-1);
   font-size: 11.5px;
   color: var(--ink3);
 }
 .pr-none {
   margin: 0;
-  padding: 14px 0;
+  padding: var(--sp-4) 0;
   font-size: 12.5px;
   color: var(--ink3);
 }
@@ -291,8 +291,8 @@ html:not([data-admin]) #view .card.set-card {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  margin: 16px 0 6px;
+  gap: var(--sp-2);
+  margin: var(--sp-4) 0 var(--sp-2);
 }
 .pr-bt b {
   font-size: 15px;
@@ -303,17 +303,17 @@ html:not([data-admin]) #view .card.set-card {
   border-block: 1px solid var(--ln);
 }
 .pr-ob .pr-none {
-  padding: 10px 16px;
+  padding: var(--sp-2) var(--sp-4);
 }
 .pr-or {
   position: relative;
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr) 56px 56px;
-  column-gap: 8px;
+  column-gap: var(--sp-2);
   align-items: center;
   width: 100%;
   height: 30px;
-  padding: 0 16px;
+  padding: 0 var(--sp-4);
   border: 0;
   background: none;
   font: inherit;
@@ -370,8 +370,8 @@ html:not([data-admin]) #view .card.set-card {
 .pr-mid {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  padding: 8px 16px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
   border-block: 1px solid var(--ln);
   font-size: 12px;
   color: var(--ink3);
@@ -385,7 +385,7 @@ html:not([data-admin]) #view .card.set-card {
   font-weight: 600;
 }
 .pr-buy {
-  padding-bottom: 8px;
+  padding-bottom: var(--sp-2);
 }
 .pr-buy .p2-in {
   height: 46px;
@@ -396,8 +396,8 @@ html:not([data-admin]) #view .card.set-card {
 .pr-dl {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px 12px;
-  margin: 12px 0;
+  gap: var(--sp-2) var(--sp-3);
+  margin: var(--sp-3) 0;
 }
 .pr-dl div {
   display: grid;

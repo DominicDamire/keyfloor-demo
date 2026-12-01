@@ -6,15 +6,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin: 2px 0 6px;
+  gap: var(--sp-3);
+  margin: 2px 0 var(--sp-2);
 }
 .tr-pick {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   min-width: 0;
-  padding: 4px 0;
+  padding: var(--sp-1) 0;
   border: 0;
   background: none;
   color: var(--ink);
@@ -53,12 +53,12 @@
 .tr-kv {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  padding-bottom: 8px;
+  gap: var(--sp-1) var(--sp-4);
+  padding-bottom: var(--sp-2);
   border-bottom: 1px solid var(--ln);
 }
 .tr-ch {
-  padding: 8px 0 4px;
+  padding: var(--sp-2) 0 var(--sp-1);
   border-bottom: 1px solid var(--ln);
 }
 .tr-ch svg {
@@ -68,15 +68,15 @@
 }
 .tr-ch small {
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: var(--sp-1);
 }
 
 /* book | form */
 .tr-mid {
   display: grid;
   grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
-  gap: 12px;
-  padding: 10px 0 12px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0 var(--sp-3);
 }
 .tr-mid.solo {
   grid-template-columns: minmax(0, 1fr);
@@ -90,17 +90,17 @@
   justify-content: space-between;
   font-size: 11px;
   color: var(--ink3);
-  padding: 0 2px 4px;
+  padding: 0 2px var(--sp-1);
 }
 .tr-or {
   position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px;
+  gap: var(--sp-1);
   width: 100%;
   height: 26px;
-  padding: 0 4px;
+  padding: 0 var(--sp-1);
   border: 0;
   border-radius: 4px;
   background: none;
@@ -153,8 +153,8 @@
 .tr-sp {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  padding: 6px 4px;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-1);
   margin: 2px 0;
   border-top: 1px solid var(--ln);
   border-bottom: 1px solid var(--ln);
@@ -176,7 +176,7 @@
   text-overflow: ellipsis;
 }
 .tr-none {
-  margin: 8px 0;
+  margin: var(--sp-2) 0;
   font-size: 12.5px;
   color: var(--ink3);
 }
@@ -186,7 +186,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 .tr-side {
   display: grid;
@@ -216,7 +216,7 @@
 .tr-who {
   display: flex;
   justify-content: space-between;
-  gap: 6px;
+  gap: var(--sp-2);
   font-size: 12.5px;
   color: var(--ink2);
 }
@@ -231,7 +231,7 @@
   display: flex;
   align-items: center;
   height: 40px;
-  padding: 0 10px;
+  padding: 0 var(--sp-3);
   border-radius: var(--r-input);
   background: var(--field);
 }
@@ -252,24 +252,24 @@
 .tr-chips {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 .tr-chips .chip {
   height: 28px;
-  padding: 0 4px;
+  padding: 0 var(--sp-1);
   font-size: 12px;
   justify-content: center;
 }
 .tr-dl {
   display: grid;
-  gap: 4px;
+  gap: var(--sp-1);
   margin: 0;
   font-size: 12px;
 }
 .tr-dl div {
   display: flex;
   justify-content: space-between;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 /* a long value (price per unit) goes under its label, on one line */
 .tr-dl .tr-st {
@@ -291,7 +291,7 @@
 .tr-err,
 .tr-ok {
   display: flex;
-  gap: 6px;
+  gap: var(--sp-2);
   font-size: 12px;
   line-height: 1.35;
 }
@@ -323,13 +323,13 @@
   width: 100%;
   min-width: 0;
   height: 36px;
-  padding: 0 8px;
+  padding: 0 var(--sp-2);
   font-size: 13px;
 }
 .tr-g2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 .tr-form .btn.l {
   width: 100%;
@@ -352,9 +352,9 @@
 /* Мои ордера · История */
 .tr-tabs {
   display: flex;
-  gap: 18px;
+  gap: var(--sp-4);
   margin: 0 -16px;
-  padding: 0 16px;
+  padding: 0 var(--sp-4);
   border-top: 1px solid var(--ln);
   border-bottom: 1px solid var(--ln);
 }
@@ -376,8 +376,8 @@
 .tr-lr {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 10px;
-  padding: 10px 0;
+  gap: 2px var(--sp-3);
+  padding: var(--sp-2) 0;
   border-bottom: 1px solid var(--ln);
   color: var(--ink);
   font-size: 13px;
@@ -385,7 +385,7 @@
 .tr-lr > span:first-child {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   min-width: 0;
 }
 .tr-lr small {
@@ -422,7 +422,7 @@
   margin: 0 auto;
   max-height: 80vh;
   overflow: auto;
-  padding: 0 16px 20px;
+  padding: 0 var(--sp-4) var(--sp-5);
   border-radius: 12px 12px 0 0;
   background: #fff;
 }
@@ -446,9 +446,9 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   width: 100%;
-  padding: 10px 0;
+  padding: var(--sp-2) 0;
   border: 0;
   border-bottom: 1px solid var(--ln);
   background: none;
@@ -459,7 +459,7 @@
 }
 .tr-sl button.on {
   box-shadow: inset 3px 0 0 var(--ac);
-  padding-left: 10px;
+  padding-left: var(--sp-3);
 }
 .tr-sl span {
   display: grid;
