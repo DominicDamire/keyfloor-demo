@@ -7,6 +7,7 @@ import { dateTime, esc, maskKey, money, shortDateTime } from "../fmt.js";
 import { ctaLabel, isNewSeller } from "../rules/core.js";
 import { usd } from "../rules/orders.js";
 import { av } from "./p2p.js";
+import { logoImg, modelRow, open } from "./picker.js";
 
 const M = 1e6;
 /** Russian plural. @param {number} n @param {[string, string, string]} w */
@@ -296,7 +297,6 @@ function adForm(s) {
   const f = ui.form;
   const keys = s.cabinet.keys.filter((/** @type {any} */ k) => k.status !== "revoked");
   const key = keys.find((/** @type {any} */ k) => k.id === f.seller_key_id) ?? keys[0];
-  const ms = s.models.filter((/** @type {any} */ m) => m.provider === key?.provider);
   const num = (/** @type {string} */ id, /** @type {string} */ l, /** @type {any} */ v) =>
     `<label class="sl-f"><span class="sl-l">${l}</span><input id="${id}" class="inp num" inputmode="decimal" value="${
       v ?? ""
@@ -312,13 +312,18 @@ function adForm(s) {
     ).join("")
   }</select>
     <div class="sl-l">Модели</div>
-    <div class="sl-mods">${
-    ms.map((/** @type {any} */ m) =>
-      `<label><input type="checkbox" name="af-m" value="${esc(m.id)}"${
-        f.models.includes(m.id) ? " checked" : ""
-      }> ${esc(m.label)}</label>`
-    ).join("")
-  }</div>
+    <button type="button" id="af-models" class="mp-fld sl-pick" aria-haspopup="dialog">${
+    f.models.length
+      ? `<span class="sl-chips">${
+        f.models.map((/** @type {string} */ id) => {
+          const r = modelRow(s, id);
+          return `<span class="sl-chip">${r ? logoImg(r.logo, 20) : ""}<b class="mp-nm">${
+            esc(r?.label ?? id)
+          }</b></span>`;
+        }).join("")
+      }</span>`
+      : '<span class="mp-ft"><b class="mp-nm">Выберите модели</b></span>'
+  }<span class="lk mp-ch">Изменить</span></button>
     <div class="sl-grid">${num("af-pct", "% от цены", f.pct)}${
     num("af-vol", "Объём, $", f.volume)
   }${num("af-min", "Мин. заказ, $", f.min)}${num("af-max", "Макс. заказ, $", f.max)}</div>
@@ -376,9 +381,6 @@ export function myAds(view, s, ctx, again = () => myAds(view, s, ctx)) {
     ui.form = {
       ...ui.form,
       seller_key_id: Number(val("af-key")),
-      models: [...view.querySelectorAll("input[name=af-m]:checked")].map((x) =>
-        /** @type {HTMLInputElement} */ (x).value
-      ),
       pct: val("af-pct"),
       volume: val("af-vol"),
       min: val("af-min"),
@@ -394,6 +396,22 @@ export function myAds(view, s, ctx, again = () => myAds(view, s, ctx)) {
   let busy = false;
   root.addEventListener("click", async (e) => {
     const t = /** @type {HTMLElement} */ (e.target);
+    if (t.closest("#af-models")) {
+      draft();
+      const key = s.cabinet.keys.find((/** @type {any} */ k) => k.id === ui.form.seller_key_id);
+      open(s, {
+        title: "Модели объявления",
+        multi: true,
+        marketOnly: true,
+        provider: key?.provider,
+        value: ui.form.models,
+        onPick: (ids) => {
+          ui.form.models = [ids].flat();
+          again();
+        },
+      });
+      return;
+    }
     const tg = t.closest("[data-toggle]"), ed = t.closest("[data-edit]");
     if (busy) return; // one write at a time: a double tap must not post twice
     if (t.closest("[data-buy]")) location.hash = "#/buyads";

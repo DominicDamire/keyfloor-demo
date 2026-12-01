@@ -380,3 +380,12 @@ html[data-pro] .wl-seg button {
   white-space: nowrap;
   border-radius: 6px;
 }
+
+/* model names wrap, never an ellipsis (beats .nw by specificity) */
+.pw-ca span b,
+.pw-ca span b.nw {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}

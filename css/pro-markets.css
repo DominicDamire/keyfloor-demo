@@ -185,3 +185,9 @@
 #pm-body > .pr-sum:first-child {
   margin-top: 10px;
 }
+
+.pm-all {
+  display: block;
+  margin: 2px 16px 8px;
+  min-height: 32px;
+}

@@ -9,6 +9,7 @@ import { usd } from "../rules/orders.js";
 import { buyerOf } from "../rules/buyads.js";
 import { wallet } from "../rules/wallet.js";
 import { myIds } from "./profile.js";
+import { field, wire } from "./picker.js";
 
 // ponytail: logo/avatar helpers mirror screens/p2p.js (not exported there); share them when a third screen needs them
 /** model id → maker logo (SEED «Model logos»). @param {string} id */
@@ -277,11 +278,7 @@ export function post(view, s, ctx) {
   const w = purse(s), have = w.available, fr = w.frozen;
   view.innerHTML = `<div class="ba-v">
     <label class="p2-lab co-l" for="ba-model">Модель</label>
-    <select id="ba-model" class="ba-sel">${
-    s.models.map((/** @type {any} */ m) =>
-      `<option value="${m.id}">${esc(m.label)} · ${esc(m.provider)}</option>`
-    ).join("")
-  }</select>
+    ${field(s, "ba-model", s.models[0]?.id ?? "")}
     <p class="p2-hint num" id="ba-price"></p>
     <div class="ba-2">
       <div><label class="p2-lab co-l" for="ba-pct">Макс. % от прайса</label>
@@ -300,6 +297,7 @@ export function post(view, s, ctx) {
     <p class="ba-sub">Продавец жмёт «Продать» — заказ открывается по вашему %, без торга. Пауза или отмена вернёт незанятое.</p>
     <div id="ba-err" class="p2-err" role="alert" hidden></div>
     <div class="p2-pad"></div>${cta("ba-go", "Разместить")}</div>`;
+  wire(view, s, "ba-model", { title: "Модель заявки", needsMarket: true });
   const q = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (view.querySelector(id));
   const err = /** @type {HTMLElement} */ (view.querySelector("#ba-err"));
   const go = /** @type {HTMLButtonElement} */ (view.querySelector("#ba-go"));
@@ -313,9 +311,9 @@ export function post(view, s, ctx) {
     const f = form(), m = modelOf(s, f.model), frz = quote(f.volume_usd, f.max_pct);
     const best = s.sell_ads.filter((/** @type {any} */ x) => x.on && x.models.includes(f.model))
       .map((/** @type {any} */ x) => x.pct);
-    q("#ba-price").textContent = `Прайс ${money(m.in * 1e6)} / ${money(m.out * 1e6)} за 1M${
-      best.length ? ` · продавцы сейчас от ${Math.min(...best)}%` : ""
-    }`;
+    q("#ba-price").textContent = `Прайс ${money((m?.in ?? 0) * 1e6)} / ${
+      money((m?.out ?? 0) * 1e6)
+    } за 1M${best.length ? ` · продавцы сейчас от ${Math.min(...best)}%` : ""}`;
     q("#ba-frz").textContent = money(frz);
     q("#ba-frz-sub").textContent = f.volume_usd && f.max_pct
       ? `= ${usd(f.volume_usd)} × ${f.max_pct}%`

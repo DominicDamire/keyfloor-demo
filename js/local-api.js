@@ -394,3 +394,50 @@ export async function localCall(method, path, body) {
   }
   throw new ApiError(404, "not_found");
 }
+
+// --- the model catalog (GET /api/v1/catalog) from the static snapshot (tools/snapshot-catalog.py)
+
+const SNAP = "assets/catalog/";
+/** @type {Promise<any>|null} */
+let snap = null;
+
+/**
+ * The core's catalog.search() on the snapshot: same filters (kind; provider = slug or the
+ * lower-cased name; q in "id name provider"), same reply {total, offset, limit, items}.
+ * Items carry only the fields the pickers read. Pure; covered by e2e/test_catalog.py.
+ * @param {{providers: string[][], rows: any[][]}} data
+ * @param {{kind?: string, provider?: string, q?: string, offset?: number, limit?: number}} p
+ */
+export function searchCatalog(data, { kind = "", provider = "", q = "", offset = 0, limit = 50 }) {
+  const ql = q.toLowerCase();
+  const sel = data.rows.filter(([id, name, pi, k]) => {
+    const [slug, prov] = data.providers[pi];
+    return (!kind || k === kind) &&
+      (!provider || provider === slug || provider === prov.toLowerCase()) &&
+      (!ql || `${id} ${name} ${prov}`.toLowerCase().includes(ql));
+  });
+  return {
+    total: sel.length,
+    offset,
+    limit,
+    items: sel.slice(offset, offset + limit).map(([id, name, pi, k]) => {
+      const [slug, prov, file] = data.providers[pi];
+      return {
+        id,
+        name,
+        provider: prov,
+        provider_slug: slug,
+        kind: k,
+        logo_url: SNAP + "logos/" + file,
+      };
+    }),
+  };
+}
+
+/** The snapshot, fetched once (a static file, never /api), both modes. */
+export const loadSnap = () => snap ??= fetch(SNAP + "catalog.json").then((r) => r.json());
+
+/** Local mode's GET /api/v1/catalog. @param {Parameters<typeof searchCatalog>[1]} p */
+export async function localCatalog(p) {
+  return searchCatalog(await loadSnap(), p);
+}

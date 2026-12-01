@@ -195,3 +195,12 @@ a.me[aria-current="page"] {
   font-size: 12px;
   color: var(--ink3);
 }
+
+/* model names wrap, never an ellipsis (beats .nw by specificity) */
+.lh-top span > b,
+.lh-top span > b.nw {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}

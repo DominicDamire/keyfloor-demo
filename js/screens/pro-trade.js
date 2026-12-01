@@ -22,9 +22,11 @@ import { esc, maskKey, money } from "../fmt.js";
 import { ctaLabel, quote } from "../rules/core.js";
 import { shopName, usd } from "../rules/orders.js";
 import { book, kusd, markets } from "./pro.js";
-import { ICON, lg, logo, spark, statusWord, TICK } from "./p2p.js";
+import { ICON, spark, statusWord, TICK } from "./p2p.js";
 import { myIds } from "./profile.js";
 import { seller } from "./seller.js";
+import * as picker from "./picker.js";
+import { isMarket, logoImg, modelRow, NOT_TRADED } from "./picker.js";
 
 const FINISHED = ["closed", "expired", "refunded"];
 const N = 6; // book rows per side
@@ -62,15 +64,18 @@ export function trade(view, s, ctx) {
   // from the hash so a tap on Купить is not undone by the next redraw
   const hs = hq.get("side");
   if (hs) ui.side = hs === "sell" ? "sell" : "buy";
-  if (!s.models.some((/** @type {any} */ x) => x.id === id)) {
+  // a catalog model picked in the sheet (no market row in local mode): its own empty market
+  const cat = s.models.some((/** @type {any} */ x) => x.id === id) ? null : modelRow(s, id);
+  if (!cat && !s.models.some((/** @type {any} */ x) => x.id === id)) {
     const top = all.find((r) => r.best !== null) ?? all[0];
     if (!top) return void (view.innerHTML = '<div class="stub"><p>Моделей пока нет.</p></div>');
     id = top.id;
     history.replaceState(null, "", `#/trade?m=${encodeURIComponent(id)}`);
   } else if (hs) history.replaceState(null, "", `#/trade?m=${encodeURIComponent(id)}`);
   if (ui.m !== id) Object.assign(ui, { m: id, ad: 0, sell: { ...BLANK }, ok: "", err: "" });
-  const m = s.models.find((/** @type {any} */ x) => x.id === id);
-  const r = /** @type {import("./pro.js").Market} */ (all.find((x) => x.id === id));
+  const m = s.models.find((/** @type {any} */ x) => x.id === id) ?? cat;
+  const r = /** @type {import("./pro.js").Market} */ (all.find((x) => x.id === id) ??
+    { id, label: m.label, provider: m.provider, best: null, bid: null, volume: 0, offers: 0 });
   const { asks, bids } = book(s, id);
   const me = myIds(s);
   const mine = (/** @type {any} */ a) => me.includes(a.user_id);
@@ -104,8 +109,8 @@ export function trade(view, s, ctx) {
   view.innerHTML = `
     <div class="tr-hd">
       <button id="tr-pick" class="tr-pick" type="button" aria-haspopup="dialog">${
-    lg(logo(id))
-  }<b id="tr-name" class="nw">${esc(m.label)}</b>${CHEV}</button>
+    logoImg(modelRow(s, id)?.logo, 24)
+  }<b id="tr-name">${esc(m.label)}</b>${CHEV}</button>
       <span class="tr-px" id="pr-best"><b id="tr-best" class="disp num nw">${
     best === null ? "—" : best.toFixed(1) + "%"
   }</b><small class="nw">от прайса</small></span>
@@ -151,20 +156,7 @@ export function trade(view, s, ctx) {
     </div>
     <div class="tr-tabs" id="tr-tabs" role="tablist"></div>
     <div class="tr-list" id="tr-list"></div>
-    <div id="tr-sheet" class="tr-sheet" role="dialog" aria-label="Выбор модели" hidden>
-      <div class="tr-sh"><div class="tr-sht"><b>Модель</b><button type="button" class="lk" data-close>Закрыть</button></div>
-      <div class="tr-sl">${
-    all.map((x) =>
-      `<button type="button" data-pm="${esc(x.id)}"${x.id === id ? ' class="on"' : ""}>${
-        lg(logo(x.id))
-      }<span><b class="nw">${esc(x.label)}</b><small class="num nw">${
-        x.offers ? `доступно до ${kusd(x.volume)} · ${x.offers} предл.` : "нет предложений"
-      }</small></span><span><b class="num nw">${
-        x.best === null ? "—" : x.best.toFixed(1) + "%"
-      }</b><small class="nw">от прайса</small></span></button>`
-    ).join("")
-  }</div></div>
-    </div>`;
+`;
   const draw = () => form(view, s, ctx, m, best);
   draw();
   list(view, s, id, me);
@@ -184,10 +176,8 @@ export function trade(view, s, ctx) {
   };
   view.onclick = (e) => {
     const el = /** @type {HTMLElement} */ (e.target);
-    const sheet = $(view, "#tr-sheet");
     const hit = (/** @type {string} */ q) => /** @type {HTMLElement|null} */ (el.closest(q));
     const ask = hit("[data-ask]"), side = hit("[data-side]"), tab = hit("[data-tab]");
-    const pm = hit("[data-pm]");
     if (ask) {
       ui.ad = Number(ask.dataset.ask);
       ui.side = "buy";
@@ -203,13 +193,14 @@ export function trade(view, s, ctx) {
     } else if (tab) {
       ui.tab = tab.dataset.tab === "hist" ? "hist" : "open";
       list(view, s, id, me);
-    } else if (hit("#tr-pick")) sheet.hidden = false;
-    else if (pm) {
-      sheet.hidden = true;
-      if (pm.dataset.pm !== id) {
-        location.hash = `#/trade?m=${encodeURIComponent(pm.dataset.pm ?? "")}`;
-      }
-    } else if (hit("[data-close]") || el === sheet) sheet.hidden = true;
+    } else if (hit("#tr-pick")) {
+      picker.open(s, {
+        value: id,
+        onPick: (pm) => {
+          if (pm !== id) location.hash = `#/trade?m=${encodeURIComponent(String(pm))}`;
+        },
+      });
+    }
   };
 }
 
@@ -227,11 +218,19 @@ function form(view, s, ctx, m, best) {
   const bal = `<div><dt>Баланс</dt><dd class="num nw" id="tr-bal">${
     money(s.wallet?.available ?? 0)
   }</dd></div>`;
+  if (!isMarket(m.id)) { // catalog-only: no buy, sell or request is accepted
+    box.innerHTML = `<p class="tr-none" id="tr-nobuy">${NOT_TRADED}</p>`;
+    return;
+  }
   if (ui.side === "sell") return sellForm(box, s, ctx, m, best, seg);
   const ad = s.sell_ads.find((/** @type {any} */ a) => a.id === ui.ad);
   if (!ad) {
-    box.innerHTML =
-      `${seg}<p class="tr-none">Купить сейчас не у кого.</p><dl class="tr-dl">${bal}</dl>`;
+    // buying needs a seller's offer: say so plainly (a catalog model has none yet)
+    box.innerHTML = `${seg}<p class="tr-none" id="tr-nobuy">${
+      s.sell_ads.some((/** @type {any} */ a) => a.on && a.models.includes(m.id))
+        ? "Купить сейчас не у кого."
+        : "По этой модели нет предложений. Купить можно только по предложению продавца."
+    }</p><dl class="tr-dl">${bal}</dl>`;
     return;
   }
   const hi = Math.min(ad.max_usd, ad.volume_usd);

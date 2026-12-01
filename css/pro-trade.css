@@ -457,3 +457,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* model names wrap, never an ellipsis (beats .nw by specificity) */
+.tr-pick b {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}

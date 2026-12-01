@@ -5,6 +5,7 @@ import { dateTime, esc, money, shortDateTime } from "../fmt.js";
 import { isMerchant, quote } from "../rules/core.js";
 import { listAds, shopName, usd } from "../rules/orders.js";
 import { myIds } from "./profile.js";
+import * as picker from "./picker.js";
 
 const PROVIDERS = [
   ["OpenAI", "openai"],
@@ -138,7 +139,9 @@ function prices(s, ads) {
     }% · 7д</span><span class="${cls}">${spark(best, c, i + 1)}</span></div>`;
   }).join("");
   return `<div class="p2-want"><span>Нет нужной цены?</span> <a class="lk" href="#/buyads">Объявление на покупку${ICON.chev}</a></div>
-    <div class="h2 p2-h2"><h3>Цены сейчас</h3><button type="button" class="lk" data-prov="">Все ${s.models.length} моделей${ICON.chev}</button></div>
+    <div class="h2 p2-h2"><h3>Цены сейчас</h3><button type="button" class="lk" id="p2-all" data-all data-prov=""><span>Все <span id="p2-n">${
+    picker.countText(s)
+  }</span> моделей</span>${ICON.chev}</button></div>
     <div class="h2-sub">Лучшая цена, % от официального прайса · 7 дней</div>
     <div class="tk p2-tk" id="p2-tick">${cards}</div>`;
 }
@@ -190,7 +193,12 @@ export function p2p(view, s, ctx) {
   const sellers = new Set(all.map((/** @type {any} */ a) => a.user_id)).size;
   const vol = all.reduce((/** @type {number} */ x, /** @type {any} */ a) => x + a.volume_usd, 0);
   const avail = s.wallet?.available ?? 0;
-  const provModels = prov ? s.models.filter((/** @type {any} */ m) => m.provider === prov) : [];
+  // the market's own models only: catalog rows are reached through «Все N моделей»
+  const provModels = prov
+    ? s.models.filter((/** @type {any} */ m) => m.provider === prov && picker.isMarket(m.id))
+    : [];
+  const chosen = pick ? picker.modelRow(s, pick) : null;
+  const offMarket = !!pick && !picker.isMarket(pick); // catalog-only: nothing can be bought or sold
   view.innerHTML = `${seg}${prices(s, all)}
     <div class="p2-chips" id="p2-prov">
       <button type="button" class="chip${prov ? "" : " on"}" data-prov="">Все модели</button>${
@@ -209,12 +217,18 @@ export function p2p(view, s, ctx) {
         ).join("")
       }</div>`
       : ""
+  }${
+    chosen && !provModels.some((/** @type {any} */ m) => m.id === pick)
+      ? `<div class="p2-pick" id="p2-pick">${picker.logoImg(chosen.logo, 24)}<b class="mp-nm">${
+        esc(chosen.label)
+      }</b><button type="button" class="lk" data-prov="">Сбросить</button></div>`
+      : ""
   }
-    <div class="p2-sum"><span id="p2-total" class="nw">${sellers} продавцов · объём <b class="num">${
-    usd(vol)
-  }</b></span><span class="nw">Доступно <b id="p2-avail" class="num">${
-    money(avail)
-  }</b></span></div>
+    <div class="p2-sum"><span id="p2-total" class="nw">${
+    offMarket
+      ? "0 продавцов · нет объёма"
+      : `${sellers} продавцов · объём <b class="num">${usd(vol)}</b>`
+  }</span><span class="nw">Доступно <b id="p2-avail" class="num">${money(avail)}</b></span></div>
     ${
     ads.length
       ? `<div class="card p2-list" id="p2-ads">${
@@ -249,9 +263,21 @@ export function p2p(view, s, ctx) {
         </a>`;
         }).join("")
       }</div>`
-      : `<div class="stub"><p>По этой модели объявлений нет.</p><button class="btn" type="button" data-prov="">Все модели</button></div>`
+      : offMarket
+      ? `<div class="stub" id="p2-none"><p>${picker.NOT_TRADED}</p></div>`
+      : `<div class="stub" id="p2-none"><p>${
+        chosen ? esc(chosen.label) + ": нет предложений." : "По этой модели нет предложений."
+      } Купить можно только по предложению продавца.</p>${
+        pick
+          ? '<a class="btn" href="#/buyad-new">Объявление на покупку</a>'
+          : '<button class="btn" type="button" data-prov="">Все модели</button>'
+      }</div>`
   }`;
   bindRoot(view, s, ctx);
+  picker.total(s).then((n) => {
+    const el = view.querySelector("#p2-n");
+    if (el) el.textContent = String(n);
+  }).catch(() => {}); // the count stays as drawn
 }
 
 /** @param {HTMLElement} view @param {any} s @param {any} ctx */
@@ -259,6 +285,17 @@ function bindRoot(view, s, ctx) {
   view.onclick = (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button");
     if (!b) return;
+    if (b.dataset.all !== undefined) {
+      return picker.open(s, {
+        title: "Все модели",
+        value: pick,
+        onPick: (id) => {
+          prov = "";
+          pick = String(id);
+          p2p(view, s, ctx);
+        },
+      });
+    }
     if (b.dataset.side) side = b.dataset.side;
     else if (b.dataset.prov !== undefined) {
       prov = b.dataset.prov;

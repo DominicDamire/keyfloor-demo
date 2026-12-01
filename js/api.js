@@ -3,7 +3,7 @@
 // mode "api" = fetch through the same-origin /api/ proxy; mode "local" = local-api.js runs the
 // same paths on the localStorage engine (the GitHub Pages build). Screens never branch on it.
 import * as store from "./store.js";
-import { ApiError, localCall } from "./local-api.js";
+import { ApiError, loadSnap, localCall, localCatalog } from "./local-api.js";
 
 export { ApiError };
 
@@ -112,6 +112,35 @@ export async function call(method, path, body) {
     );
   }
 }
+
+/**
+ * The core's public model catalog, GET /api/v1/catalog (kind, provider, q, offset, limit) →
+ * {total, offset, limit, items: [{id, name, provider, provider_slug, kind, logo_url, …}]}.
+ * Local mode serves the same shape from the static snapshot (local-api.js localCatalog).
+ * CONTRACT GAP: the catalog has no provider list (facets); pickers build it from /models.
+ * @param {{kind?: string, provider?: string, q?: string, offset?: number, limit?: number}} p
+ * @returns {Promise<{total: number, offset: number, limit: number, items: any[]}>}
+ */
+export async function catalog(p) {
+  if (mode === "local") return localCatalog(p);
+  const q = new URLSearchParams(
+    Object.entries(p).filter(([, v]) => v !== "" && v != null).map(([k, v]) => [k, String(v)]),
+  );
+  /** @type {Response} */
+  let r;
+  try {
+    r = await fetch("/api/v1/catalog?" + q);
+  } catch {
+    throw new ApiError(0, "Нет связи с сервером. Проверьте интернет и повторите");
+  }
+  if (!r.ok) throw new ApiError(r.status, `Ошибка ${r.status}`);
+  return r.json();
+}
+
+/** Market model id → kind (text|image|video|audio), from the static snapshot in both modes.
+ * CONTRACT GAP: /models does not serve capabilities/kind; kinds for market models come from the
+ * snapshot (tools/snapshot-catalog.py reads the core's models.json). @returns {Promise<Record<string, string>>} */
+export const marketKinds = () => loadSnap().then((d) => d.market_kinds ?? {}, () => ({}));
 
 /** Mark one notification read (POST /notifications/{id}/read) → the feed {items, unread}.
  * @param {number} id */

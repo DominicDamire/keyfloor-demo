@@ -7,6 +7,7 @@ import { D, quote } from "../rules/core.js";
 import { shopName, usd } from "../rules/orders.js";
 import { activeBids, code, companyName, findTender, providerOf } from "../rules/tenders.js";
 import { av, ICON, model } from "./p2p.js";
+import { field, wire as wirePick } from "./picker.js";
 import { myIds as groupIds } from "./profile.js";
 
 /** Ids the viewer acts as: the core knows only the caller; the local demo the person group.
@@ -462,15 +463,12 @@ export function create(view, s, ctx) {
   const admin = s.persona === "admin_ops";
   const av0 = admin ? 0 : s.wallet?.available ?? 0;
   const fr0 = admin ? 0 : s.wallet?.frozen ?? 0;
+  const defModel = s.models.some((/** @type {any} */ m) => m.id === "claude-sonnet-5.5")
+    ? "claude-sonnet-5.5"
+    : s.models[0]?.id ?? "";
   view.innerHTML = `
     <label class="co-l p2-lab" for="tc-model">Модель</label>
-    <select id="tc-model" class="inp tn-sel">${
-    s.models.map((/** @type {any} */ m) =>
-      `<option value="${esc(m.id)}"${m.id === "claude-sonnet-5.5" ? " selected" : ""}>${
-        esc(m.label)
-      }</option>`
-    ).join("")
-  }</select>
+    ${field(s, "tc-model", defModel)}
     <p class="p2-hint num" id="tc-price"></p>
     <div class="tn-2">
       <span><label class="co-l p2-lab" for="tc-v">Объём, $</label>
@@ -502,6 +500,7 @@ export function create(view, s, ctx) {
     ${errBox("tc-err")}
     <div class="p2-pad"></div>
     ${cta("tc-go", "Разместить тендер")}`;
+  wirePick(view, s, "tc-model", { title: "Модель тендера", needsMarket: true });
   const err = /** @type {HTMLElement} */ (view.querySelector("#tc-err"));
   const go = /** @type {HTMLButtonElement} */ (view.querySelector("#tc-go"));
   const f = () => ({
@@ -520,7 +519,7 @@ export function create(view, s, ctx) {
     const b = quote(x.volume_usd, x.max_pct);
     const set = (/** @type {string} */ id, /** @type {string} */ v) =>
       /** @type {HTMLElement} */ (view.querySelector(id)).textContent = v;
-    set("#tc-price", `Официальная цена $${m.in} / $${m.out} за 1M токенов`);
+    set("#tc-price", m ? `Официальная цена $${m.in} / $${m.out} за 1M токенов` : "");
     set("#tc-budget", money(b));
     set("#tc-calc", `${usd(x.volume_usd)} × ${x.max_pct}%`);
     set("#tc-bal", `${money(av0)} → ${money(av0 - b)}`);
@@ -530,6 +529,7 @@ export function create(view, s, ctx) {
     showErr(err, null);
   };
   view.querySelectorAll("input,select").forEach((el) => el.addEventListener("input", upd));
+  view.querySelector("#tc-model")?.addEventListener("change", upd);
   upd();
   go.disabled = admin || ctx.banned;
   const send = sender(ctx, err);

@@ -230,9 +230,7 @@ export function buyads(view, s, ctx) {
     row.innerHTML = `<div class="po-r" role="row">
       <span class="po-c1" role="cell"><b class="num nw">BA-${a.id}<em>${
       BA_ST[a.status] ?? esc(a.status)
-    }</em></b><small class="nw">${mdl(s, a.model, true)} · мин. ${
-      usd(a.min_order_usd)
-    }</small></span>
+    }</em></b><small>${mdl(s, a.model, true)} · мин. ${usd(a.min_order_usd)}</small></span>
       <span class="po-c2 num" role="cell" data-pct>${a.max_pct}%</span>
       <span class="po-c3" role="cell"><b class="num nw" data-rest>${
       usd(a.remaining_usd)

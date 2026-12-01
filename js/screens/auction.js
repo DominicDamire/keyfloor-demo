@@ -6,6 +6,7 @@
 import { esc, money, shortDateTime } from "../fmt.js";
 import { ctaLabel, D, quote } from "../rules/core.js";
 import { usd } from "../rules/orders.js";
+import { field, wire } from "./picker.js";
 import { code, HOURS, leader, timeLeft } from "../rules/auction.js";
 
 const MSK = 3 * 3600e3;
@@ -339,11 +340,7 @@ export function create(view, s, ctx) {
   const keys = s.keys.filter((/** @type {any} */ k) => k.status === "active" && k.checked_at);
   view.innerHTML = `<div class="au au-form">
     <label class="co-l p2-lab" for="ln-model">Модель</label>
-    <select id="ln-model" class="inp">${
-    s.models.map((/** @type {any} */ m) =>
-      `<option value="${esc(m.id)}">${esc(m.label)} · ${esc(m.provider)}</option>`
-    ).join("")
-  }</select>
+    ${field(s, "ln-model", s.models[0]?.id ?? "")}
     <label class="co-l p2-lab" for="ln-key">Ключ</label>
     <select id="ln-key" class="inp"></select>
     <p class="p2-hint" id="ln-nokey" hidden>Нет активного ключа этого провайдера · <a class="lk" href="#/seller">Добавить ключ</a></p>
@@ -371,6 +368,7 @@ export function create(view, s, ctx) {
   <div class="p2-cta"><button class="btn l" id="ln-go" type="button">${
     ctaLabel(s, "Выставить лот")
   }</button></div>`;
+  wire(view, s, "ln-model", { title: "Модель лота", marketOnly: true });
   const q = (/** @type {string} */ id) => /** @type {any} */ (view.querySelector(id));
   let hours = 24;
   const form = () => ({
@@ -382,7 +380,7 @@ export function create(view, s, ctx) {
     seller_key_id: Number(q("#ln-key").value),
   });
   const upd = () => {
-    const prov = s.models.find((/** @type {any} */ m) => m.id === q("#ln-model").value).provider;
+    const prov = s.models.find((/** @type {any} */ m) => m.id === q("#ln-model").value)?.provider;
     const ks = keys.filter((/** @type {any} */ k) => k.provider === prov);
     const was = q("#ln-key").value;
     q("#ln-key").innerHTML = ks.map((/** @type {any} */ k) =>
@@ -399,6 +397,7 @@ export function create(view, s, ctx) {
   };
   // on the fields, not view.oninput: #view outlives this screen (the lot page typed into it)
   view.querySelectorAll("input,select").forEach((el) => el.addEventListener("input", upd));
+  q("#ln-model").addEventListener("change", upd);
   q("#ln-h").addEventListener("click", (/** @type {any} */ e) => {
     const b = e.target.closest("[data-h]");
     if (!b) return;

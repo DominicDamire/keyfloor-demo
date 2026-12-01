@@ -251,6 +251,11 @@ body.pushed #view {
   font-weight: 600;
   white-space: nowrap;
 }
+.stub .btn {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 16px;
+}
 .btn.l {
   height: 44px;
   font-size: 14px;

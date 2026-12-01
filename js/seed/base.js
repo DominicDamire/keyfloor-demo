@@ -165,6 +165,8 @@ export const MODELS = [
   ["gpt-6.1-sol", "GPT-6.1 Sol", "OpenAI", 2.5, 10],
   ["gpt-6.1-terra", "GPT-6.1 Terra", "OpenAI", 2.5, 10],
   ["gpt-6-luna", "GPT-6 Luna", "OpenAI", 0.5, 2],
+  ["gpt-image-2.6-sunburst", "GPT-Image-2.6 Sunburst", "OpenAI", 2.5, 10],
+  ["gpt-realtime-2.1", "GPT-Realtime-2.1", "OpenAI", 2.5, 10],
   ["claude-fable-5.2", "Claude Fable 5.2", "Anthropic", 5, 20],
   ["claude-opus-5.5", "Claude Opus 5.5", "Anthropic", 5, 20],
   ["claude-sonnet-5.5", "Claude Sonnet 5.5", "Anthropic", 2.5, 10],

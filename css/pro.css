@@ -415,3 +415,12 @@ html:not([data-admin]) #view .card.set-card {
 .pr-buy .btn.l {
   width: 100%;
 }
+
+/* model names wrap, never an ellipsis (beats .nw by specificity) */
+.pr-mn b,
+.pr-mn b.nw {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}

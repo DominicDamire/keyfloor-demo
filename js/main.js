@@ -95,13 +95,20 @@ export const ROUTES = {
   "#/buyad-new": ["buyads", "post", "Объявление на покупку", false, {
     wallet: "/wallet",
     sell_ads: "/sell_ads",
+    buy_ads: "/buy_ads", // the model picker
   }],
   // ---- end slice 5 ----
-  "#/my-ads": ["seller", "myAds", "Мои объявления", false, { cabinet: "/cabinet" }],
+  "#/my-ads": ["seller", "myAds", "Мои объявления", false, {
+    cabinet: "/cabinet",
+    sell_ads: "/sell_ads", // the model picker
+    buy_ads: "/buy_ads",
+  }],
   "#/seller": ["seller", "cabinet", "Кабинет продавца", false, {
     cabinet: "/cabinet",
     keys: "/keys",
     withdrawals: "/withdrawals",
+    sell_ads: "/sell_ads", // the model picker
+    buy_ads: "/buy_ads",
   }],
   // ---- slice 6: tenders (auction routes below) ----
   "#/my-tenders": ["tenders", "mine", "Мои тендеры и ставки", false, { tenders: "/tenders" }],
@@ -110,7 +117,11 @@ export const ROUTES = {
     orders: "/orders",
     keys: "/keys",
   }],
-  "#/tender/new": ["tenders", "create", "Новый тендер", false, { wallet: "/wallet" }],
+  "#/tender/new": ["tenders", "create", "Новый тендер", false, {
+    wallet: "/wallet",
+    sell_ads: "/sell_ads", // the model picker shows each model's offers
+    buy_ads: "/buy_ads",
+  }],
   "#/tender/bid": ["tenders", "bid", "Ставка", false, {
     tenders: "/tenders",
     keys: "/keys",
@@ -142,6 +153,8 @@ export const ROUTES = {
   "#/lot-new": ["auction", "create", "Выставить лот", false, {
     keys: "/keys",
     cabinet: "/cabinet",
+    sell_ads: "/sell_ads", // the model picker
+    buy_ads: "/buy_ads",
   }],
 };
 const DEFAULT = "#/home";
@@ -241,11 +254,20 @@ async function render() {
     return;
   }
   if (my !== token) return;
+  // the model pickers' first paint knows the «Все N моделей» count and the market models' kinds;
+  // a deep link to a catalog id ("provider/model") is looked up so its screen can show it
+  const pk = ["p2p", "pro-markets", "pro-trade"].includes(mod) ? await load("picker") : null;
+  await pk?.prime(s);
+  const dm = new URLSearchParams(location.hash.split("?")[1] ?? "").get("m") ?? "";
+  if (pk && hash === "#/trade" && dm.includes("/")) await pk.resolve(dm);
+  if (my !== token) return;
   if (lp === "lite" && hash === "#/trade") {
     // Lite has no order book: #/trade?m=X is its buy flow (#/p2p) on that model
-    const m = new URLSearchParams(location.hash.split("?")[1] ?? "").get("m");
-    const prov = s.models.find((/** @type {any} */ x) => x.id === m)?.provider;
-    (await load("p2p"))?.preset("buy", prov ?? "", prov ? m : "");
+    const m = dm;
+    const prov = pk?.isMarket(m)
+      ? s.models.find((/** @type {any} */ x) => x.id === m)?.provider
+      : "";
+    (await load("p2p"))?.preset("buy", prov ?? "", pk?.modelRow(s, m) ? m : "");
     history.replaceState(null, "", "#/p2p");
     return render();
   }

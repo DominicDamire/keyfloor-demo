@@ -287,3 +287,12 @@ html:not([data-admin]) #view .card.au-list {
   border: 1px solid var(--ln2);
   border-radius: var(--r-card);
 }
+
+/* model names wrap, never an ellipsis (beats .nw by specificity) */
+.au-m,
+.au-m.nw {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}

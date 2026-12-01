@@ -16,6 +16,7 @@ import { esc } from "../fmt.js";
 import { chg, kusd, markets as rowsOf } from "./pro.js";
 import { lg, logo } from "./p2p.js";
 import { auction, tenders } from "./pro-tenders.js";
+import * as picker from "./picker.js";
 
 const FAV = "keyfloor.favs";
 const TABS = [["fav", "Избранное"], ["all", "Все"], ["tenders", "Тендеры"], ["auction", "Аукцион"]];
@@ -116,11 +117,17 @@ function row(r, fav, hasChg) {
 
 /** The model table (Избранное / Все). @param {HTMLElement} box @param {any} s */
 function table(box, s) {
-  const all = rowsOf(s);
+  const all = rowsOf(s).filter((r) => picker.isMarket(r.id)); // the catalogue is behind «Все N моделей»
   const hasChg = all.some((r) => COLS.chg[1](r) !== null);
   if (!hasChg && sort.k === "chg") sort = { k: "", dir: 1 };
   const rows = pickRows(all), f = favs();
-  const provs = [...new Set(s.models.map((/** @type {any} */ m) => m.provider))]; // catalogue order
+  const provs = [
+    ...new Set(
+      s.models.filter((/** @type {any} */ m) => picker.isMarket(m.id)).map((/** @type {any} */ m) =>
+        m.provider
+      ),
+    ),
+  ]; // catalogue order
   const empty = tab === "fav" && !all.some((r) => f.includes(r.id));
   box.innerHTML = `${
     tab === "all"
@@ -130,7 +137,9 @@ function table(box, s) {
             esc(p)
           }" aria-pressed="${prov === p}">${esc(p || "Все")}</button>`
         ).join("")
-      }</div>`
+      }</div><button type="button" class="lk pm-all" id="pm-all"><span>Все <span id="pm-n">${
+        picker.countText(s)
+      }</span> моделей</span></button>`
       : ""
   }
     <div class="pm-tb${hasChg ? "" : " nc"}" id="pm-list" role="table" aria-label="Модели">
@@ -155,6 +164,12 @@ function table(box, s) {
       }</p>`
   }
     <p class="pr-foot">% от официального прайса: 64% значит $0.64 за каждый $1 использования.</p>`;
+  if (tab === "all") {
+    picker.total(s).then((n) => {
+      const el = box.querySelector("#pm-n");
+      if (el) el.textContent = String(n);
+    }).catch(() => {}); // the count stays as drawn
+  }
 }
 
 /** @param {HTMLElement} view @param {any} s */
@@ -192,11 +207,18 @@ export function markets(view, s) {
   view.onclick = (e) => {
     const t = /** @type {HTMLElement} */ (e.target);
     const el = /** @type {HTMLElement|null} */ (t.closest(
-      "[data-tab], [data-prov], [data-sort], [data-fav], .pm-r[data-m]",
+      "[data-tab], [data-prov], [data-sort], [data-fav], #pm-all, .pm-r[data-m]",
     ));
     if (!el || !view.contains(el)) return;
     const d = el.dataset;
-    if (d.tab !== undefined) {
+    if (el.id === "pm-all") {
+      picker.open(s, {
+        title: "Все модели",
+        onPick: (id) => {
+          location.hash = "#/trade?m=" + encodeURIComponent(String(id));
+        },
+      });
+    } else if (d.tab !== undefined) {
       e.preventDefault();
       history.replaceState(null, "", d.tab === "all" ? "#/markets" : `#/markets?t=${d.tab}`);
       markets(view, s);
