@@ -4,7 +4,7 @@ set -e
 SRC=~/apikey-p2p
 cd ~/keyfloor-demo
 rsync -a --delete --exclude='e2e/' --exclude='tests/' --exclude='gate.sh' --exclude='deno.json' --exclude='*.py' --exclude='node_modules' --exclude='__pycache__' --exclude='.pytest_cache' \
-  --exclude='.git/' --exclude='README.md' --exclude='sync.sh' --exclude='.nojekyll' "$SRC/app/" ./
+  --exclude='.git/' --exclude='README.md' --exclude='sync.sh' --exclude='ui/' --exclude='tour-*/' --exclude='.nojekyll' "$SRC/app/" ./
 touch .nojekyll
 SHA=$(git -C "$SRC" rev-parse --short HEAD)
 # bust Pages' 10-min cache (max-age=600): index.html's css/js AND every relative module specifier
