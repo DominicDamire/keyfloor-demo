@@ -3,12 +3,12 @@
 // buy-ad form and «Мои объявления · Покупка». Board: P2P.dc.html (screens 02–03, 05–10).
 // Data: GET /buy_ads {ads, mine}, /cabinet (the seller: user_id, available, keys with load),
 // /wallet, /orders; writes POST /buy_ads, /buy_ads/{id}/sell|pause|resume|cancel via ctx.call.
-import { esc, maskKey, money, perUnit } from "../fmt.js?v=4beb2db";
-import { D, quote } from "../rules/core.js?v=4beb2db";
-import { usd } from "../rules/orders.js?v=4beb2db";
-import { buyerOf } from "../rules/buyads.js?v=4beb2db";
-import { wallet } from "../rules/wallet.js?v=4beb2db";
-import { field, wire } from "./picker.js?v=4beb2db";
+import { esc, maskKey, money, perUnit } from "../fmt.js?v=b08917e";
+import { D, quote } from "../rules/core.js?v=b08917e";
+import { usd } from "../rules/orders.js?v=b08917e";
+import { buyerOf } from "../rules/buyads.js?v=b08917e";
+import { wallet } from "../rules/wallet.js?v=b08917e";
+import { field, wire } from "./picker.js?v=b08917e";
 
 // ponytail: logo/avatar helpers mirror screens/p2p.js (not exported there); share them when a third screen needs them
 /** model id → maker logo (SEED «Model logos»). @param {string} id */

@@ -11,12 +11,12 @@
 //     the ads and keys tables show limits and load, not turnover;
 //  3. no seller turnover by period (day / week / month): stats are the user's deals and
 //     success %, plus the payouts list summed here.
-import { esc, maskKey, money, shortDateTime } from "../fmt.js?v=4beb2db";
-import { ctaLabel } from "../rules/core.js?v=4beb2db";
-import { usd } from "../rules/orders.js?v=4beb2db";
-import { KIND_LABEL, SUB_LABEL } from "../rules/wallet.js?v=4beb2db";
-import { GROUPS, lastFlash, W_ST, wallet as liteWallet } from "./wallet.js?v=4beb2db";
-import { dayLabel, KCLS, notSeller, pl, seller as sellerOf } from "./seller.js?v=4beb2db";
+import { esc, maskKey, money, shortDateTime } from "../fmt.js?v=b08917e";
+import { ctaLabel } from "../rules/core.js?v=b08917e";
+import { usd } from "../rules/orders.js?v=b08917e";
+import { KIND_LABEL, SUB_LABEL } from "../rules/wallet.js?v=b08917e";
+import { GROUPS, lastFlash, W_ST, wallet as liteWallet } from "./wallet.js?v=b08917e";
+import { dayLabel, KCLS, notSeller, pl, seller as sellerOf } from "./seller.js?v=b08917e";
 
 const q = (
   /** @type {HTMLElement} */ v,

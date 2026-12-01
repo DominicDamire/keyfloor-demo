@@ -2,7 +2,7 @@
 // State: load/save/reset in localStorage `keyfloor.sim`, commit/subscribe, ids, notifications.
 // The «Lite · Pro» view is a device setting in its own key `keyfloor.lite_pro`: a reset or a
 // reseed of the sim keeps it.
-import { buildSeed } from "./seed/index.js?v=4beb2db";
+import { buildSeed } from "./seed/index.js?v=b08917e";
 
 export const KEY = "keyfloor.sim";
 export const LP_KEY = "keyfloor.lite_pro";

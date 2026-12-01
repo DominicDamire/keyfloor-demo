@@ -6,11 +6,11 @@
 // ids from assets/catalog/catalog.json (tests/seed-market.test.js checks each one exists).
 // Unlike the other seed files this one also writes ledger rows (history), then re-sorts the
 // ledger by time. Existing users 1–23 end with exactly the wallet the opening ledger gave them.
-import { move, post } from "../ledger.js?v=4beb2db";
-import { D, DAY, quote } from "../rules/core.js?v=4beb2db";
-import { DEMO_ID0, DEMO_KEYS, nextId } from "../store.js?v=4beb2db";
-import { tokenFor } from "../rules/gateway.js?v=4beb2db";
-import { user as mkUser } from "./base.js?v=4beb2db";
+import { move, post } from "../ledger.js?v=b08917e";
+import { D, DAY, quote } from "../rules/core.js?v=b08917e";
+import { DEMO_ID0, DEMO_KEYS, nextId } from "../store.js?v=b08917e";
+import { tokenFor } from "../rules/gateway.js?v=b08917e";
+import { user as mkUser } from "./base.js?v=b08917e";
 
 const H = 3600e3;
 const $ = (/** @type {number} */ usd) => Math.round(usd * 1e6);

@@ -1,13 +1,13 @@
 // @ts-check
 // App shell: hash router (every route pre-registered as [module, export], lazy import()),
 // header, the view's tab bar on roots (nav.js), «Назад» on pushed screens, banners, test sheet, window.__kf.
-import * as store from "./store.js?v=4beb2db";
-import { check, sum } from "./ledger.js?v=4beb2db";
-import { bindSim, PERSON, renderSim } from "./sim.js?v=4beb2db";
-import { esc } from "./fmt.js?v=4beb2db";
-import * as tg from "./tg.js?v=4beb2db";
-import * as api from "./api.js?v=4beb2db";
-import * as nav from "./nav.js?v=4beb2db";
+import * as store from "./store.js?v=b08917e";
+import { check, sum } from "./ledger.js?v=b08917e";
+import { bindSim, PERSON, renderSim } from "./sim.js?v=b08917e";
+import { esc } from "./fmt.js?v=b08917e";
+import * as tg from "./tg.js?v=b08917e";
+import * as api from "./api.js?v=b08917e";
+import * as nav from "./nav.js?v=b08917e";
 
 /** Reads every screen gets: header initials, the «Войти как» sheet. */
 const BASE = { me: "/me", users: "/users", personas: "/personas" };
@@ -184,7 +184,7 @@ const svg = (/** @type {string} */ d, w = 22) =>
 const mods = {};
 // a failed import (offline, or a stale module from the last deploy) is not kept: the next visit retries
 const load = (/** @type {string} */ m) =>
-  mods[m] ??= import(`./screens/${m}.js?v=4beb2db`).catch((e) => {
+  mods[m] ??= import(`./screens/${m}.js?v=b08917e`).catch((e) => {
     delete mods[m];
     throw e;
   });

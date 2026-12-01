@@ -1,7 +1,7 @@
 // @ts-check
 // SEED §b + §d: users, the 16 models (SEED price table), settings with sim defaults.
-import { msk } from "../fmt.js?v=4beb2db";
-import { DEFAULT_SETTINGS } from "../rules/core.js?v=4beb2db";
+import { msk } from "../fmt.js?v=b08917e";
+import { DEFAULT_SETTINGS } from "../rules/core.js?v=b08917e";
 
 export const NOW = msk("2026-11-29 15:45");
 

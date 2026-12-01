@@ -14,15 +14,15 @@
 // CONTRACT GAP (pro-hubs): lot bids carry no volume (the lot's own volume is shown) and no
 // bidder id in the core (`mine` marks the caller's). The local seed has no orders behind the 3
 // resolved seed disputes (the core added them, its GAP 3), so local Споры lists the open ones only.
-import { esc, money, shortDateTime } from "../fmt.js?v=4beb2db";
-import { usd } from "../rules/orders.js?v=4beb2db";
-import { code as tenderCode } from "../rules/tenders.js?v=4beb2db";
-import { code as lotCode } from "../rules/auction.js?v=4beb2db";
-import { lg, logo, TICK } from "./p2p.js?v=4beb2db";
-import { bidWord, myIds } from "./tenders.js?v=4beb2db";
-import { BID_ST } from "./auction.js?v=4beb2db";
-import * as po from "./pro-orders.js?v=4beb2db";
-import * as pw from "./pro-wallet.js?v=4beb2db";
+import { esc, money, shortDateTime } from "../fmt.js?v=b08917e";
+import { usd } from "../rules/orders.js?v=b08917e";
+import { code as tenderCode } from "../rules/tenders.js?v=b08917e";
+import { code as lotCode } from "../rules/auction.js?v=b08917e";
+import { lg, logo, TICK } from "./p2p.js?v=b08917e";
+import { bidWord, myIds } from "./tenders.js?v=b08917e";
+import { BID_ST } from "./auction.js?v=b08917e";
+import * as po from "./pro-orders.js?v=b08917e";
+import * as pw from "./pro-wallet.js?v=b08917e";
 
 const params = () => new URLSearchParams(location.hash.split("?")[1] ?? "");
 /** @param {any} s @param {string} id */

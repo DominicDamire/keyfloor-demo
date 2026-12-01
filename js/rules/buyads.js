@@ -2,13 +2,13 @@
 // Buy ads (П2П · Продать): a buyer freezes remaining × p / 100; a seller sells into the ad and the
 // order opens at the ad's % with no haggling (purchase from user:B:frozen, ref ad:<id>, + deposit_lock).
 // Pause / cancel unfreeze, resume freezes again; the ad is filled when remaining = 0.
-import { bal, move } from "../ledger.js?v=4beb2db";
-import { maskKey, money } from "../fmt.js?v=4beb2db";
-import { nextId, notify, systemMessage } from "../store.js?v=4beb2db";
-import { D, DAY, quote } from "./core.js?v=4beb2db";
-import { tokenFor } from "./gateway.js?v=4beb2db";
-import { keyLoad, usd } from "./orders.js?v=4beb2db";
-import { PERSON } from "../sim.js?v=4beb2db";
+import { bal, move } from "../ledger.js?v=b08917e";
+import { maskKey, money } from "../fmt.js?v=b08917e";
+import { nextId, notify, systemMessage } from "../store.js?v=b08917e";
+import { D, DAY, quote } from "./core.js?v=b08917e";
+import { tokenFor } from "./gateway.js?v=b08917e";
+import { keyLoad, usd } from "./orders.js?v=b08917e";
+import { PERSON } from "../sim.js?v=b08917e";
 
 export const ref = (/** @type {number} */ id) => "ad:" + id;
 /** @param {any} s @param {number} id */

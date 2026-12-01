@@ -8,11 +8,11 @@
 // - core tenders' bids_count counts withdrawn bids too (same as Lite's card);
 // - core /lots sends no bidder ids, so other bidders on the ladder show as •••;
 // - no public trade history (filled tenders / sold lots across users), so no "recent trades" tape.
-import { esc, money, shortDateTime } from "../fmt.js?v=4beb2db";
-import { ctaLabel, quote } from "../rules/core.js?v=4beb2db";
-import { shopName, usd } from "../rules/orders.js?v=4beb2db";
-import { code as lotCode, timeLeft } from "../rules/auction.js?v=4beb2db";
-import { activeBids, code, companyName, findTender } from "../rules/tenders.js?v=4beb2db";
+import { esc, money, shortDateTime } from "../fmt.js?v=b08917e";
+import { ctaLabel, quote } from "../rules/core.js?v=b08917e";
+import { shopName, usd } from "../rules/orders.js?v=b08917e";
+import { code as lotCode, timeLeft } from "../rules/auction.js?v=b08917e";
+import { activeBids, code, companyName, findTender } from "../rules/tenders.js?v=b08917e";
 import {
   BID_ST,
   bidsTxt,
@@ -27,9 +27,9 @@ import {
   topBid,
   who,
   wireLot,
-} from "./auction.js?v=4beb2db";
-import { lg, logo } from "./p2p.js?v=4beb2db";
-import { bidCount, bidWord, left, myIds, wire } from "./tenders.js?v=4beb2db";
+} from "./auction.js?v=b08917e";
+import { lg, logo } from "./p2p.js?v=b08917e";
+import { bidCount, bidWord, left, myIds, wire } from "./tenders.js?v=b08917e";
 
 const DAY = 86400e3;
 /** @param {any} s @param {number} id */

@@ -2,13 +2,13 @@
 // Admin (slice 08a): every PRD H setting + the model price table + sim constants, validated at
 // the form and logged to settings_events (было → стало); ledger filters and per-user balances;
 // AdminSim: create a sim seller or buyer, the event log of every advance.
-import { bal, move } from "../ledger.js?v=4beb2db";
-import { money } from "../fmt.js?v=4beb2db";
-import { nextId, notify } from "../store.js?v=4beb2db";
-import { M, volumeLimit } from "./core.js?v=4beb2db";
-import { adminCancel as cancelTender } from "./tenders.js?v=4beb2db";
-import { adminCancelLot } from "./auction.js?v=4beb2db";
-import { cancelAd } from "./buyads.js?v=4beb2db";
+import { bal, move } from "../ledger.js?v=b08917e";
+import { money } from "../fmt.js?v=b08917e";
+import { nextId, notify } from "../store.js?v=b08917e";
+import { M, volumeLimit } from "./core.js?v=b08917e";
+import { adminCancel as cancelTender } from "./tenders.js?v=b08917e";
+import { adminCancelLot } from "./auction.js?v=b08917e";
+import { cancelAd } from "./buyads.js?v=b08917e";
 
 /** Groups in board order (Admin.dc.html); `sim` lives on the Симулятор page. */
 export const GROUPS = [

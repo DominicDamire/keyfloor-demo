@@ -1,11 +1,11 @@
 // @ts-check
 // П2П root (Купить / Продать), the buy flow (Сумма → Оплата → Заказ открыт), order detail and
 // «Мои заказы». Boards: P2P.dc.html, Buy.dc.html, Order.dc.html.
-import { dateTime, esc, money, shortDateTime } from "../fmt.js?v=4beb2db";
-import { isMerchant, quote } from "../rules/core.js?v=4beb2db";
-import { listAds, shopName, usd } from "../rules/orders.js?v=4beb2db";
-import { myIds } from "./profile.js?v=4beb2db";
-import * as picker from "./picker.js?v=4beb2db";
+import { dateTime, esc, money, shortDateTime } from "../fmt.js?v=b08917e";
+import { isMerchant, quote } from "../rules/core.js?v=b08917e";
+import { listAds, shopName, usd } from "../rules/orders.js?v=b08917e";
+import { myIds } from "./profile.js?v=b08917e";
+import * as picker from "./picker.js?v=b08917e";
 
 const PROVIDERS = [
   ["OpenAI", "openai"],
@@ -99,6 +99,18 @@ export const TICK = [
   ["gpt-6.1-sol", "GPT-6.1 Sol", -0.6],
   ["gemini-3-flash", "Gemini 3 Flash", -2.2],
   ["gemini-3.1-flash-lite", "Flash-Lite 3.1", 0.5],
+  // ponytail: demo price history, screen-side; real history needs a state field (CONTRACT GAP)
+  ["gpt-6.2-astra", "GPT-6.2 Astra", 1.2],
+  ["gpt-6-luna", "GPT-6 Luna", -0.8],
+  ["gpt-image-2.6-sunburst", "Image 2.6 Sunburst", 0.3],
+  ["gpt-realtime-2.1", "Realtime 2.1", -1.6],
+  ["claude-fable-5.2", "Fable 5.2", 2.4],
+  ["claude-haiku-5.5", "Haiku 5.5", -0.4],
+  ["gemini-3-pro", "Gemini 3 Pro", 1.1],
+  ["deepseek-v4-pro", "DeepSeek V4 Pro", -1.9],
+  ["qwen3.8-27b", "Qwen3.8 27B", 0.7],
+  ["llama-4-maverick", "Llama 4 Maverick", -0.2],
+  ["mistral-large-4", "Mistral Large 4", 1.5],
 ];
 /** Board's 7-point walk ending at the live best. @param {number} best @param {number} c @param {number} seed */
 export function series(best, c, seed) {
@@ -122,7 +134,7 @@ export function spark(best, c, seed, w = 106, h = 26) {
 }
 /** @param {any} s @param {any[]} ads live ads */
 function prices(s, ads) {
-  const cards = TICK.map(([id, short, c]) => {
+  const cards = TICK.slice(0, 8).map(([id, short, c]) => {
     const best = Math.min(
       ...ads.filter((/** @type {any} */ a) => a.models.includes(id)).map((/** @type {any} */ a) =>
         a.pct
@@ -668,7 +680,7 @@ export function order(view, s, ctx) {
 export async function receipt(ctx, id) {
   try {
     const [pdf, r] = await Promise.all([
-      import("./pdf.js?v=4beb2db"),
+      import("./pdf.js?v=b08917e"),
       ctx.call("GET", "/receipt/" + encodeURIComponent(id)),
     ]);
     pdf.download(await pdf.receiptPdf(r), `keyfloor-receipt-${id}.pdf`, "application/pdf");

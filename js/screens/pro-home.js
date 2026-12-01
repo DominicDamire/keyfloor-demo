@@ -15,10 +15,10 @@
 //     on offer (pro.js markets() order), not the most traded;
 //  2. no price history (pro-1 GAP 2): the chart cell is drawn only for the board's seed series
 //     models (p2p.js TICK) and is empty for the rest.
-import { esc, money, shortDateTime } from "../fmt.js?v=4beb2db";
-import { chg, kusd, market, markets } from "./pro.js?v=4beb2db";
-import { lg, logo, orderRow, preset, spark } from "./p2p.js?v=4beb2db";
-import { myIds } from "./profile.js?v=4beb2db";
+import { esc, money, shortDateTime } from "../fmt.js?v=b08917e";
+import { chg, kusd, market, markets } from "./pro.js?v=b08917e";
+import { lg, logo, orderRow, preset, spark } from "./p2p.js?v=b08917e";
+import { myIds } from "./profile.js?v=b08917e";
 
 const FINISHED = ["closed", "expired", "refunded"]; // pro-orders.js: an order past these is open
 const ic = (/** @type {string} */ d) =>
@@ -57,7 +57,7 @@ export function counts(s) {
   };
 }
 
-/** A top-models row: model + «доступно до», best %, the 7-day line only where it exists. @param {import("./pro.js?v=4beb2db").Market} r */
+/** A top-models row: model + «доступно до», best %, the 7-day line only where it exists. @param {import("./pro.js?v=b08917e").Market} r */
 const row = (r) =>
   `<a class="pr-mr" role="row" href="#/trade?m=${encodeURIComponent(r.id)}" data-m="${esc(r.id)}">
     <span class="pr-mn" role="cell">${lg(logo(r.id))}<span><b class="nw">${
