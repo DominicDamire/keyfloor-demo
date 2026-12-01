@@ -12,7 +12,7 @@ code,pre{background:var(--mut);border-radius:4px}code{padding:1px 4px}pre{paddin
 img{max-width:100%}
 </style></head><body>
 <h1 id="keyfloor-и-puzzle-как-устроены-сайты">KeyFloor и Puzzle: как устроены сайты</h1>
-<p><time data-atom="date" datetime="2026-12-01">2026-12-01</time> · <span data-atom="mention" data-principal="u_6FnRbrz2JfZdDwVzCA6t8w">@u_6FnRbrz2JfZdDwVzCA6t8w</span></p>
+<p><time data-atom="date" datetime="2026-12-01">2026-12-01</time></p>
 <h2 id="общая-картина">Общая картина</h2>
 <p>Всё состоит из двух проектов. <strong>KeyFloor</strong> — это P2P-рынок API-ключей к нейросетям: продавцы выставляют пакеты, покупатели покупают их через эскроу. <strong>puzzle-gateway</strong> — это шлюз ключей. Он выпускает ключи <code>pz_</code>, проксирует вызовы к моделям и считает расход. Внутри шлюза работают два магазина (Puzzle и Relay), публичный чекер ключей и админка.</p>
 <p>Связь между ними: покупатель на KeyFloor получает не ключ продавца, а свой ключ <code>pz_</code> от шлюза. Его запросы идут через шлюз к ключу продавца. Шлюз считает расход по каждому запросу, и по этим данным KeyFloor платит продавцу.</p>
