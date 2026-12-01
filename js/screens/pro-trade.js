@@ -18,7 +18,7 @@
 //  2. POST /sell_ads always creates an ad off and there is no create-and-publish write, so Продать
 //     is two writes: POST /sell_ads, then POST /sell_ads/{id}/on. If the second one is refused
 //     (limit, closed market) the ad stays off in «Мои объявления» and the form says so.
-import { esc, maskKey, money } from "../fmt.js";
+import { esc, maskKey, money, priceText } from "../fmt.js";
 import { ctaLabel, quote } from "../rules/core.js";
 import { shopName, usd } from "../rules/orders.js";
 import { book, kusd, markets } from "./pro.js";
@@ -26,7 +26,7 @@ import { ICON, spark, statusWord, TICK } from "./p2p.js";
 import { myIds } from "./profile.js";
 import { seller } from "./seller.js";
 import * as picker from "./picker.js";
-import { isMarket, logoImg, modelRow, NOT_TRADED } from "./picker.js";
+import { logoImg, modelRow, tradable, whyNot } from "./picker.js";
 
 const FINISHED = ["closed", "expired", "refunded"];
 const N = 6; // book rows per side
@@ -87,7 +87,7 @@ export function trade(view, s, ctx) {
   }
   const best = r.best;
   const bestBid = bids[0]?.ad.max_pct ?? null;
-  const off = !isMarket(m.id); // catalog-only: no book, no chart, no price; the form says why
+  const off = !tradable(s, m.id); // no official price: no book, no chart; the form says why
   const t = TICK.findIndex(([x]) => x === id);
   const max = Math.max(1, asks.slice(0, N).at(-1)?.cum ?? 0, bids.slice(0, N).at(-1)?.cum ?? 0);
   /** @param {{ad:any, vol:number, cum:number}} x @param {"a"|"b"} side */
@@ -112,16 +112,20 @@ export function trade(view, s, ctx) {
       <button id="tr-pick" class="tr-pick" type="button" aria-haspopup="dialog">${
     logoImg(modelRow(s, id)?.logo, 24)
   }<b id="tr-name">${esc(m.label)}</b>${CHEV}</button>
-      <span class="tr-px" id="pr-best"><b id="tr-best" class="disp num nw${off ? " none" : ""}">${
-    best === null ? "—" : best.toFixed(1) + "%"
-  }</b>${off ? "" : '<small class="nw">от прайса</small>'}</span>
+      <span class="tr-px" id="pr-best"><b id="tr-best" class="disp num nw${
+    off || best === null ? " none" : ""
+  }">${best === null ? "—" : best.toFixed(1) + "%"}</b>${
+    off ? "" : '<small class="nw">от прайса</small>'
+  }</span>
     </div>
-    <div class="tr-kv"><span id="tr-vol" class="num nw">${
+    <div class="tr-kv">${
+    off ? "" : `<span id="tr-off" class="num nw">Прайс ${esc(priceText(m))}</span>`
+  }<span id="tr-vol" class="num nw">${
     off ? "нет предложений" : r.offers ? `доступно до ${kusd(r.volume)}` : "нет предложений"
   }</span>${
     off
       ? ""
-      : `<span class="num nw">${r.offers} предл.</span><span class="num nw">${
+      : `${r.offers ? `<span class="num nw">${r.offers} предл.</span>` : ""}<span class="num nw">${
         bestBid === null ? "спроса нет" : `спрос ${bestBid}%`
       }</span>`
   }</div>
@@ -143,7 +147,7 @@ export function trade(view, s, ctx) {
         ? asks.slice(0, N).reverse().map((x) => row(x, "a")).join("")
         : '<p class="tr-none">Продавцов нет</p>'
     }</div>
-        <div class="tr-sp" id="tr-spread"><b class="num dn">${
+        <div class="tr-sp" id="tr-spread"><b class="num${best === null ? " none" : ""}">${
       best === null ? "—" : best + "%"
     }</b><small class="num">${
       best === null || bestBid === null
@@ -225,8 +229,8 @@ function form(view, s, ctx, m, best) {
   const bal = `<div><dt>Баланс</dt><dd class="num nw" id="tr-bal">${
     money(s.wallet?.available ?? 0)
   }</dd></div>`;
-  if (!isMarket(m.id)) { // catalog-only: no buy, sell or request is accepted
-    box.innerHTML = `<p class="tr-none" id="tr-nobuy">${NOT_TRADED}</p>`;
+  if (!tradable(s, m.id)) { // no official price: no buy, sell or request is accepted
+    box.innerHTML = `<p class="tr-none" id="tr-nobuy">${whyNot(s, m.id)}</p>`;
     return;
   }
   if (ui.side === "sell") return sellForm(box, s, ctx, m, best, seg);
@@ -236,8 +240,10 @@ function form(view, s, ctx, m, best) {
     box.innerHTML = `${seg}<p class="tr-none" id="tr-nobuy">${
       s.sell_ads.some((/** @type {any} */ a) => a.on && a.models.includes(m.id))
         ? "Купить сейчас не у кого."
-        : "По этой модели нет предложений. Купить можно только по предложению продавца."
-    }</p><dl class="tr-dl">${bal}</dl>`;
+        : "Продавцов пока нет. Купить можно только по предложению продавца."
+    }</p><div class="tr-acts"><a class="lk" href="#/buyad-new">Объявление на покупку</a> <a class="lk" href="#/tender/new">Тендер</a> <a class="lk" href="#/trade?m=${
+      encodeURIComponent(m.id)
+    }&side=sell">Продать</a></div><dl class="tr-dl">${bal}</dl>`;
     return;
   }
   const hi = Math.min(ad.max_usd, ad.volume_usd);
@@ -343,7 +349,7 @@ function sellForm(box, s, ctx, m, best, seg) {
     <div class="tr-g2">${inp("tr-pct", "% от прайса", f.pct)}${inp("tr-svol", "Объём, $", f.vol)}${
     inp("tr-min", "Мин., $", f.min)
   }${inp("tr-max", "Макс., $", f.max)}</div>
-    <dl class="tr-dl"><div><dt>Свободно лимита</dt><dd class="num nw">${
+    <dl class="tr-dl"><div class="tr-st"><dt>Вы получаете</dt><dd class="num" id="tr-get"></dd></div><div><dt>Свободно лимита</dt><dd class="num nw">${
     usd(s.cabinet.limit_free)
   }</dd></div></dl>
     <div id="tr-serr" class="tr-err" role="alert"${ui.err ? "" : " hidden"}>${
@@ -353,6 +359,13 @@ function sellForm(box, s, ctx, m, best, seg) {
     <button id="tr-sell-go" class="btn l tr-sell" type="button"${
     ctx.banned || !s.settings.market_open ? " disabled" : ""
   }>${ctaLabel(s, "Выставить")}</button>`;
+  const pctIn = /** @type {HTMLInputElement} */ ($(box, "#tr-pct"));
+  const get = () => {
+    const p = Number(pctIn.value.replace(",", "."));
+    $(box, "#tr-get").textContent = pctIn.value.trim() && p > 0 && p <= 100 ? priceText(m, p) : "—";
+  };
+  get();
+  pctIn.addEventListener("input", get);
   const go = /** @type {HTMLButtonElement} */ ($(box, "#tr-sell-go"));
   go.onclick = async () => {
     if (busy) return;

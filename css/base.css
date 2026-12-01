@@ -256,6 +256,17 @@ body.pushed #view {
   align-items: center;
   margin-top: 16px;
 }
+/* several actions: one centred column of equal-width buttons, never a 2+1 wrap */
+.stub .acts {
+  display: grid;
+  gap: 8px;
+  width: min(260px, 100%);
+  margin: 16px auto 0;
+}
+.stub .acts .btn {
+  margin: 0;
+  justify-content: center;
+}
 .btn.l {
   height: 44px;
   font-size: 14px;

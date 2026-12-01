@@ -122,7 +122,7 @@ function saveBar(s) {
 /** @param {any} s */
 function settingsPage(s) {
   const { tick_in_tokens: tin, tick_out_tokens: tout } = s.settings.sim;
-  const prices = s.models.map((/** @type {any} */ m) =>
+  const prices = s.models.filter((/** @type {any} */ m) => !m.cat).map((/** @type {any} */ m) =>
     `<tr data-model="${esc(m.id)}"><td><b>${esc(m.label)}</b><small class="mono">${
       esc(m.id)
     }</small></td><td>${esc(m.provider)}</td><td>${
@@ -207,7 +207,7 @@ function simPage(s) {
       ${
     seller
       ? `<div class="ad-row"><label class="ad-l" for="su-model">Модель</label><select class="ad-in" id="su-model">${
-        s.models.map((/** @type {any} */ m) =>
+        s.models.filter((/** @type {any} */ m) => !m.cat).map((/** @type {any} */ m) =>
           `<option value="${esc(m.id)}"${m.id === d.model ? " selected" : ""}>${
             esc(m.label)
           }</option>`

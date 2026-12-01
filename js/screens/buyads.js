@@ -3,7 +3,7 @@
 // buy-ad form and «Мои объявления · Покупка». Board: P2P.dc.html (screens 02–03, 05–10).
 // Data: GET /buy_ads {ads, mine}, /cabinet (the seller: user_id, available, keys with load),
 // /wallet, /orders; writes POST /buy_ads, /buy_ads/{id}/sell|pause|resume|cancel via ctx.call.
-import { esc, maskKey, money } from "../fmt.js";
+import { esc, maskKey, money, perUnit } from "../fmt.js";
 import { D, quote } from "../rules/core.js";
 import { usd } from "../rules/orders.js";
 import { buyerOf } from "../rules/buyads.js";
@@ -152,7 +152,7 @@ export function sellTo(view, s, ctx) {
     usd(a.min_order_usd)
   }</span></span><b class="disp num nw">${a.max_pct}%</b></div>
     <div class="ba-mod">${model(s, a.model)}<span class="sp"></span><span class="num nw">${
-    m ? `${per(m.in)} / ${per(m.out)} за 1M` : ""
+    m?.in > 0 ? `${per(m.in)}${m.out == null ? "" : ` / ${per(m.out)}`} ${perUnit(m)}` : ""
   }</span></div></div>`;
   if (!live.length) {
     const mine = s.cabinet.keys.filter((/** @type {any} */ k) => k.status !== "revoked");
@@ -298,7 +298,7 @@ export function post(view, s, ctx) {
     <p class="ba-sub">Продавец жмёт «Продать» — заказ открывается по вашему %, без торга. Пауза или отмена вернёт незанятое.</p>
     <div id="ba-err" class="p2-err" role="alert" hidden></div>
     <div class="p2-pad"></div>${cta("ba-go", "Разместить")}</div>`;
-  wire(view, s, "ba-model", { title: "Модель заявки", needsMarket: true });
+  wire(view, s, "ba-model", { title: "Модель заявки" });
   const q = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (view.querySelector(id));
   const err = /** @type {HTMLElement} */ (view.querySelector("#ba-err"));
   const go = /** @type {HTMLButtonElement} */ (view.querySelector("#ba-go"));
@@ -312,9 +312,9 @@ export function post(view, s, ctx) {
     const f = form(), m = modelOf(s, f.model), frz = quote(f.volume_usd, f.max_pct);
     const best = s.sell_ads.filter((/** @type {any} */ x) => x.on && x.models.includes(f.model))
       .map((/** @type {any} */ x) => x.pct);
-    q("#ba-price").textContent = `Прайс ${money((m?.in ?? 0) * 1e6)} / ${
-      money((m?.out ?? 0) * 1e6)
-    } за 1M${best.length ? ` · продавцы сейчас от ${Math.min(...best)}%` : ""}`;
+    q("#ba-price").textContent = `Прайс ${money((m?.in ?? 0) * 1e6)}${
+      m?.out == null ? "" : ` / ${money(m.out * 1e6)}`
+    } ${perUnit(m)}${best.length ? ` · продавцы сейчас от ${Math.min(...best)}%` : ""}`;
     q("#ba-frz").textContent = money(frz);
     q("#ba-frz-sub").textContent = f.volume_usd && f.max_pct
       ? `= ${usd(f.volume_usd)} × ${f.max_pct}%`
@@ -328,6 +328,7 @@ export function post(view, s, ctx) {
   };
   upd();
   /** @type {HTMLElement} */ (view.firstElementChild).oninput = upd;
+  q("#ba-model").addEventListener("change", upd); // the model sheet fires change, not input
   go.disabled = ctx.banned || !s.settings.market_open;
   if (!s.settings.market_open) go.textContent = "Рынок закрыт";
   let busy = false;

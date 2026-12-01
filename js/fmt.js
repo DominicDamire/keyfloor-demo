@@ -79,3 +79,29 @@ export const esc = (v) =>
         "'": "&#39;",
       })[c],
   );
+
+/** The core's catalog `unit` -> "za ...". A market model has no unit: it is priced per 1M tokens. */
+const PER = /** @type {Record<string,string>} */ ({
+  "1M_tokens": "за 1M токенов",
+  second: "за секунду",
+  image: "за изображение",
+  megapixel: "за мегапиксель",
+  "1000_characters": "за 1000 символов",
+  video: "за видео",
+  minute: "за минуту",
+  request: "за запрос",
+  generation: "за генерацию",
+});
+/** @param {any} m a model row {in, out, unit?} */
+export const perUnit = (m) => PER[m?.unit ?? "1M_tokens"] ?? "за единицу";
+/** $ (a float) at `p` % → "$x", rounded to whole micro-USD. @param {number} x @param {number} p */
+const usdAt = (x, p) => `$${Math.round(Math.round(x * 1e6) * p / 100) / 1e6}`;
+/** Official price of a model with its unit: «$3 / $15 за 1M токенов», «$0.0012 за секунду»;
+ * with `p`, that price at p % (what a seller gets, a buyer pays per unit).
+ * @param {any} m @param {number} [p] */
+export const priceText = (m, p = 100) =>
+  m?.in > 0 ? `${usdAt(m.in, p)}${m.out == null ? "" : ` / ${usdAt(m.out, p)}`} ${perUnit(m)}` : "";
+
+/** Why a model cannot be traded (the core: model_not_priced / model_free). */
+export const NO_PRICE = "Цена для этой модели пока не задана — торговля скоро";
+export const NO_FREE = "Бесплатной моделью торговать нельзя: у неё нет цены";

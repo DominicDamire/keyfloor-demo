@@ -36,7 +36,11 @@ export function tick(s) {
       continue;
     }
     const m = s.models.find((/** @type {any} */ x) => x.id === o.models[0]);
-    const full = Math.round(tin * m.in + tout * m.out);
+    // per-token models: tokens × $/1M; any other unit (second, image, ...): one unit of the official price per tick
+    const full = m.unit && m.unit !== "1M_tokens"
+      ? Math.round(m.in * 1e6)
+      : Math.round(tin * m.in + tout * m.out);
+    if (!(full > 0)) continue;
     const cost = Math.min(full, o.package_usd - o.used_usd);
     if (cost <= 0) continue;
     const k = cost / full;

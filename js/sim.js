@@ -19,6 +19,11 @@ export function registerSimAction(label, run) {
   ACTIONS.push({ label, run });
 }
 
+/** Set by local-api.js (it imports this file): runs a sim change with the catalog rows in s.models. */
+let withRows = (/** @type {any} */ _s, /** @type {() => any} */ f) => f();
+/** @param {typeof withRows} w */
+export const useCatalogRows = (w) => void (withRows = w);
+
 /**
  * Move the clock by `ms`. Each due event (at ≤ target, earliest first) sets state.now = ev.at
  * and is handed to every rules file; then the tail of the step runs with ev = null.
@@ -146,8 +151,10 @@ export function bindSim(el, onLogin) {
     if (!b) return;
     el.classList.remove("open"); // an action closes the sheet so its effect is visible
     const k = b.dataset.adv;
-    if (k) store.commit((s) => advance(s, step[k]));
-    else if (b.dataset.act) store.commit(ACTIONS[Number(b.dataset.act)].run);
+    // the rules charge and check catalog models too: run with their rows
+    const run = (/** @type {(s: any) => void} */ f) => store.commit((s) => withRows(s, () => f(s)));
+    if (k) run((s) => advance(s, step[k]));
+    else if (b.dataset.act) run(ACTIONS[Number(b.dataset.act)].run);
     else if (b.id === "sim-reset") {
       if (confirm("Сбросить все данные к началу? Все действия пропадут.")) {
         store.reset();

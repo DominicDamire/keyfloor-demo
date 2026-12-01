@@ -164,6 +164,10 @@
   font-weight: 650;
   color: var(--dn);
 }
+.tr-sp b.none {
+  color: var(--ink3);
+  font-weight: 500;
+}
 .tr-sp small {
   font-size: 11px;
   color: var(--ink3);
@@ -266,6 +270,13 @@
   display: flex;
   justify-content: space-between;
   gap: 6px;
+}
+/* a long value (price per unit) goes under its label, on one line */
+.tr-dl .tr-st {
+  display: block;
+}
+.tr-dl .tr-st dd {
+  white-space: nowrap;
 }
 .tr-dl dt {
   color: var(--ink3);

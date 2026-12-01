@@ -368,7 +368,7 @@ export function create(view, s, ctx) {
   <div class="p2-cta"><button class="btn l" id="ln-go" type="button">${
     ctaLabel(s, "Выставить лот")
   }</button></div>`;
-  wire(view, s, "ln-model", { title: "Модель лота", marketOnly: true });
+  wire(view, s, "ln-model", { title: "Модель лота" });
   const q = (/** @type {string} */ id) => /** @type {any} */ (view.querySelector(id));
   let hours = 24;
   const form = () => ({

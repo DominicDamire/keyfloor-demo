@@ -9,7 +9,7 @@
 //  2. the 7-day change and the chart's shape are the P2P board's seed series (p2p.js TICK, the
 //     same numbers Lite's «Цены сейчас» shows), for its 7 models only; the others say so;
 //  3. the board's «Последние сделки» needs a public trades feed (GET /orders is the caller's own).
-import { esc, money } from "../fmt.js";
+import { esc, money, perUnit } from "../fmt.js";
 import { quote } from "../rules/core.js";
 import { listAds, shopName, usd } from "../rules/orders.js";
 import { ICON, lg, logo, series, spark, TICK } from "./p2p.js";
@@ -217,8 +217,8 @@ export function market(view, s, ctx) {
     best === null ? "—" : best.toFixed(1) + "%"
   }</b>${r?.c7 != null && best !== null ? `${chg(r.c7)}<small>7 дней</small>` : ""}</div>
     <div class="pr-kv">
-      <span><small>Прайс за 1M</small><b class="num nw">${
-    m.in == null ? "—" : `$${m.in} / $${m.out}`
+      <span><small>Прайс ${perUnit(m)}</small><b class="num nw">${
+    m.in == null ? "—" : m.out == null ? `$${m.in}` : `$${m.in} / $${m.out}`
   }</b></span>
       <span><small>Предложения</small><b class="num nw">${asks.length} · до ${
     kusd(r?.volume ?? 0)

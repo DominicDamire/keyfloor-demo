@@ -2,7 +2,7 @@
 // Тендеры: root list (Открытые / Мои / Закрытые, model filter, empty state), detail (cancel,
 // bids, pick), create, bid, and «Мои тендеры и ставки». Statuses are plain coloured text.
 // Data: the core's /tenders, /orders, /keys, /wallet, /cabinet via ctx.call / snapshot (slice 6).
-import { esc, money, shortDateTime } from "../fmt.js";
+import { esc, money, priceText, shortDateTime } from "../fmt.js";
 import { D, quote } from "../rules/core.js";
 import { shopName, usd } from "../rules/orders.js";
 import { activeBids, code, companyName, findTender, providerOf } from "../rules/tenders.js";
@@ -500,7 +500,7 @@ export function create(view, s, ctx) {
     ${errBox("tc-err")}
     <div class="p2-pad"></div>
     ${cta("tc-go", "Разместить тендер")}`;
-  wirePick(view, s, "tc-model", { title: "Модель тендера", needsMarket: true });
+  wirePick(view, s, "tc-model", { title: "Модель тендера" });
   const err = /** @type {HTMLElement} */ (view.querySelector("#tc-err"));
   const go = /** @type {HTMLButtonElement} */ (view.querySelector("#tc-go"));
   const f = () => ({
@@ -519,7 +519,7 @@ export function create(view, s, ctx) {
     const b = quote(x.volume_usd, x.max_pct);
     const set = (/** @type {string} */ id, /** @type {string} */ v) =>
       /** @type {HTMLElement} */ (view.querySelector(id)).textContent = v;
-    set("#tc-price", m ? `Официальная цена $${m.in} / $${m.out} за 1M токенов` : "");
+    set("#tc-price", m ? `Официальная цена ${priceText(m) || "не задана"}` : "");
     set("#tc-budget", money(b));
     set("#tc-calc", `${usd(x.volume_usd)} × ${x.max_pct}%`);
     set("#tc-bal", `${money(av0)} → ${money(av0 - b)}`);

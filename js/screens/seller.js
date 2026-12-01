@@ -402,7 +402,6 @@ export function myAds(view, s, ctx, again = () => myAds(view, s, ctx)) {
       open(s, {
         title: "Модели объявления",
         multi: true,
-        marketOnly: true,
         provider: key?.provider,
         value: ui.form.models,
         onPick: (ids) => {

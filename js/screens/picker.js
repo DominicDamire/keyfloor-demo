@@ -8,7 +8,7 @@
 import * as api from "../api.js";
 import * as store from "../store.js";
 import * as tg from "../tg.js";
-import { esc } from "../fmt.js";
+import { esc, NO_FREE, NO_PRICE } from "../fmt.js";
 import { kusd, markets } from "./pro.js";
 import { logo } from "./p2p.js";
 
@@ -32,9 +32,17 @@ const seen = new Map();
  */
 export const isMarket = (id) => !id.includes("/");
 
-/** Catalog-only models: no market writes (buy, request, tender, lot, sell ad) exist for them, so
- * every screen shows this one line and no action. */
-export const NOT_TRADED = "Пока нельзя купить или продать — модели нет на рынке";
+/** Every catalog model with an official price is tradable (buy, request, tender, lot, sell ad).
+ * A model with no official price (OpenRouter ":free" rows: 0 or null) cannot be priced as a % of
+ * anything: the one line and no action. */
+export { NO_FREE, NO_PRICE };
+/** The line for a model that cannot be traded: free ($0/$0) or no price. @param {any} s @param {string} id */
+export const whyNot = (s, id) => {
+  const m = s.models.find((/** @type {any} */ x) => x.id === id);
+  return m?.free || m?.in === 0 ? NO_FREE : NO_PRICE;
+};
+/** @param {any} s @param {string} id */
+export const tradable = (s, id) => s.models.find((/** @type {any} */ m) => m.id === id)?.in > 0;
 
 // CONTRACT GAP: /models does not serve capabilities/kind; kinds for market models come from the snapshot
 // (catalog.json "market_kinds", written by tools/snapshot-catalog.py from the core's models.json).
@@ -161,10 +169,9 @@ export function wire(view, s, domId, o = {}) {
 
 /**
  * @typedef {{title?: string, value?: string|string[], multi?: boolean, provider?: string,
- *   marketOnly?: boolean, needsMarket?: boolean, onPick: (id: string|string[]) => void}} Opts
+ *   marketOnly?: boolean, onPick: (id: string|string[]) => void}} Opts
  * provider: a fixed provider (the sell-ad key's); marketOnly: only the market's models (a key
- * sells them); needsMarket: catalog rows are shown but cannot be picked (the market accepts
- * requests for its own models only, CONTRACT GAP in the report).
+ * sells them). A row with no official price is shown but cannot be picked.
  */
 
 /** Open the sheet. @param {any} s @param {Opts} o */
@@ -173,6 +180,7 @@ export function open(s, o) {
   const pro = tg.view(store.litePro()) === "pro";
   const mk = markets(s);
   const byId = new Map(mk.map((x) => [x.id, x]));
+  const byModel = new Map(s.models.map((/** @type {any} */ m) => [m.id, m.in]));
   const picked = new Set([o.value ?? []].flat().filter(Boolean));
   const st = {
     q: "",
@@ -238,13 +246,16 @@ export function open(s, o) {
   };
   done();
 
+  /** A row is tradable when the market's own row or the catalog row has an official price. */
+  const priced = (/** @type {any} */ r) =>
+    byModel.has(r.id) ? byModel.get(r.id) > 0 : r.pin == null ? true : r.pin > 0;
   /** One row. @param {{id:string, label:string, provider:string, kind:string, logo:string}} r */
   const row = (r) => {
     const x = byId.get(r.id);
     const off = x?.offers
       ? `<b class="num">${/** @type {number} */ (x.best).toFixed(1)}%</b><small>от прайса</small>`
       : "нет предложений";
-    const shut = o.needsMarket && !isMarket(r.id);
+    const shut = !priced(r);
     return `<button type="button" class="mp-r" data-pm="${esc(r.id)}" aria-pressed="${
       picked.has(r.id)
     }"${shut ? " disabled" : ""}>${
@@ -254,9 +265,9 @@ export function open(s, o) {
         [r.provider, r.kind && KIND[r.kind], x?.offers && `доступно до ${kusd(x.volume)}`]
           .filter(Boolean).join(" · "),
       )
-    }${
-      shut ? "<br>Заявки по этой модели рынок пока не принимает" : ""
-    }</small></span><span class="mp-p${x?.offers ? "" : " mp-no"}">${off}</span></button>`;
+    }${shut ? `<br>${whyNot(s, r.id)}` : ""}</small></span><span class="mp-p${
+      x?.offers ? "" : " mp-no"
+    }">${off}</span></button>`;
   };
   const own = () => {
     const ql = st.q.toLowerCase(), pl = st.prov.toLowerCase();
@@ -308,6 +319,7 @@ export function open(s, o) {
       provider: r.provider,
       kind: r.kind,
       logo: safeLogo(r.logo_url),
+      pin: r.price_in_micro_usd,
     }));
     if (reset) {
       rows = [...mine, ...cat];

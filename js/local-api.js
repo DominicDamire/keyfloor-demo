@@ -4,7 +4,7 @@
 // its paths in its own section. A rules `throw new Error(text)` becomes a 422 with that text.
 import * as store from "./store.js";
 import { bal } from "./ledger.js";
-import { login, PERSON, personas } from "./sim.js";
+import { login, PERSON, personas, useCatalogRows } from "./sim.js";
 import { buy, buyError } from "./rules/orders.js";
 import { history, wallet } from "./rules/wallet.js";
 // slice 2
@@ -29,7 +29,7 @@ import {
   setAdOn,
 } from "./rules/seller.js";
 import { openDispute, roleOf, sendMessage, view as chatView } from "./rules/disputes.js";
-import { esc } from "./fmt.js";
+import { esc, NO_FREE, NO_PRICE } from "./fmt.js";
 // slice 5
 import {
   buyerOf,
@@ -372,6 +372,19 @@ const lotOut = (s, l) => ({
   shortfall: s.persona === "admin_ops" ? null : shortfall(s, s.persona, l, minBid(s, l)),
 });
 
+/** The core's 422 for a model with no official price (model_not_priced) or priced $0/$0
+ * (model_free), on every market write. @param {any} s @param {any} body */
+function untradable(s, body) {
+  for (const id of [body?.model, ...(body?.models ?? [])].filter(Boolean)) {
+    const m = s.models.find((/** @type {any} */ x) => x.id === id);
+    if (m && !(m.in > 0)) {
+      throw m.free
+        ? new ApiError(422, NO_FREE, "model_free")
+        : new ApiError(422, NO_PRICE, "model_not_priced");
+    }
+  }
+}
+
 /**
  * @param {string} method @param {string} path @param {any} [body]
  * @returns {Promise<any>}
@@ -384,8 +397,16 @@ export async function localCall(method, path, body) {
     if (!hit) continue;
     try {
       // a write works on a copy inside commit: a refusal leaves state untouched
+      await loadSnap().catch(() => null); // the rules price catalog models from it
       return structuredClone(
-        await (write ? store.commit((s) => fn(s, body, q, hit)) : fn(store.get(), body, q, hit)),
+        await (write
+          ? store.commit((s) =>
+            withCatalogRows(s, () => {
+              untradable(s, body);
+              return fn(s, body, q, hit);
+            })
+          )
+          : fn(catalogView(store.get()), body, q, hit)),
       );
     } catch (e) {
       const err = /** @type {any} */ (e);
@@ -420,7 +441,7 @@ export function searchCatalog(data, { kind = "", provider = "", q = "", offset =
     total: sel.length,
     offset,
     limit,
-    items: sel.slice(offset, offset + limit).map(([id, name, pi, k]) => {
+    items: sel.slice(offset, offset + limit).map(([id, name, pi, k, pin, pout, unit]) => {
       const [slug, prov, file] = data.providers[pi];
       return {
         id,
@@ -428,16 +449,63 @@ export function searchCatalog(data, { kind = "", provider = "", q = "", offset =
         provider: prov,
         provider_slug: slug,
         kind: k,
+        price_in_micro_usd: pin,
+        price_out_micro_usd: pout,
+        unit,
         logo_url: SNAP + "logos/" + file,
       };
     }),
   };
 }
 
+/** @type {any} the snapshot once loaded, for the sync callers below */
+let snapData = null;
+
 /** The snapshot, fetched once (a static file, never /api), both modes. */
-export const loadSnap = () => snap ??= fetch(SNAP + "catalog.json").then((r) => r.json());
+export const loadSnap = () =>
+  snap ??= fetch(SNAP + "catalog.json").then((r) => r.json()).then((d) => snapData = d);
+
+/** A read's view of the state: the market's models plus every catalog model. @param {any} s */
+const catalogView = (s) => snapData ? { ...s, models: withCatalog(s.models, snapData) } : s;
+
+/**
+ * Run a state change (a write, a sim advance) with the catalog rows in `s.models`, so the rules
+ * price, check and charge catalog models; the rows are dropped again before the state is saved.
+ * @template T @param {any} s @param {() => T} fn @returns {T}
+ */
+export function withCatalogRows(s, fn) {
+  if (snapData) s.models = withCatalog(s.models, snapData);
+  try {
+    return fn();
+  } finally {
+    s.models = s.models.filter((/** @type {any} */ m) => !m.cat); // catalog rows are not persisted
+  }
+}
+useCatalogRows(withCatalogRows);
 
 /** Local mode's GET /api/v1/catalog. @param {Parameters<typeof searchCatalog>[1]} p */
 export async function localCatalog(p) {
   return searchCatalog(await loadSnap(), p);
+}
+
+/**
+ * The market's `models` list with every catalog model added (official price from the snapshot:
+ * $ per `unit`; a ":free" row has none, in = null). The market's own 18 stay as they are.
+ * @param {any[]} models @param {{providers: string[][], rows: any[][]}} data
+ */
+export function withCatalog(models, data) {
+  const have = new Set(models.map((m) => m.id));
+  return [
+    ...models,
+    ...data.rows.filter((r) => !have.has(r[0])).map(([id, name, pi, , pin, pout, unit]) => ({
+      id,
+      label: name,
+      provider: data.providers[pi][1],
+      in: pin > 0 ? pin / 1e6 : null,
+      out: pin > 0 && pout != null ? pout / 1e6 : null,
+      unit,
+      cat: true, // catalog-only row: priced by the official list, not an admin-set market model
+      free: pin === 0 && pout === 0, // the core: model_free; a null price: model_not_priced
+    })),
+  ];
 }

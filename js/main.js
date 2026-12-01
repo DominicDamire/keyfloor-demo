@@ -264,9 +264,7 @@ async function render() {
   if (lp === "lite" && hash === "#/trade") {
     // Lite has no order book: #/trade?m=X is its buy flow (#/p2p) on that model
     const m = dm;
-    const prov = pk?.isMarket(m)
-      ? s.models.find((/** @type {any} */ x) => x.id === m)?.provider
-      : "";
+    const prov = s.models.find((/** @type {any} */ x) => x.id === m)?.provider ?? "";
     (await load("p2p"))?.preset("buy", prov ?? "", pk?.modelRow(s, m) ? m : "");
     history.replaceState(null, "", "#/p2p");
     return render();

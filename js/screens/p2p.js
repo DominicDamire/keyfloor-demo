@@ -199,7 +199,7 @@ export function p2p(view, s, ctx) {
     ? s.models.filter((/** @type {any} */ m) => m.provider === prov && picker.isMarket(m.id))
     : [];
   const chosen = pick ? picker.modelRow(s, pick) : null;
-  const offMarket = !!pick && !picker.isMarket(pick); // catalog-only: nothing can be bought or sold
+  const offMarket = !!pick && !picker.tradable(s, pick); // no official price: nothing can be priced
   view.innerHTML = `${seg}${prices(s, all)}
     <div class="p2-chips" id="p2-prov">
       <button type="button" class="chip${prov ? "" : " on"}" data-prov="">Все модели</button>${
@@ -226,7 +226,7 @@ export function p2p(view, s, ctx) {
       : ""
   }
     <div class="p2-sum"><span id="p2-total" class="nw">${
-    offMarket
+    offMarket || (pick && !ads.length)
       ? "0 продавцов · нет объёма"
       : `${sellers} продавцов · объём <b class="num">${usd(vol)}</b>`
   }</span><span class="nw">Доступно <b id="p2-avail" class="num">${money(avail)}</b></span></div>
@@ -265,12 +265,14 @@ export function p2p(view, s, ctx) {
         }).join("")
       }</div>`
       : offMarket
-      ? `<div class="stub" id="p2-none"><p>${picker.NOT_TRADED}</p></div>`
+      ? `<div class="stub" id="p2-none"><p>${picker.whyNot(s, pick)}</p></div>`
       : `<div class="stub" id="p2-none"><p>${
-        chosen ? esc(chosen.label) + ": нет предложений." : "По этой модели нет предложений."
-      } Купить можно только по предложению продавца.</p>${
+        chosen ? "Продавцов пока нет. " + esc(chosen.label) + ":" : "Продавцов пока нет."
+      } купить можно только по предложению продавца.</p>${
         pick
-          ? '<a class="btn" href="#/buyad-new">Объявление на покупку</a>'
+          ? `<div class="acts"><a class="btn" href="#/buyad-new">Объявление на покупку</a><a class="btn" href="#/tender/new">Тендер</a><a class="btn" href="#/trade?m=${
+            encodeURIComponent(pick)
+          }&side=sell">Продать</a></div>`
           : '<button class="btn" type="button" data-prov="">Все модели</button>'
       }</div>`
   }`;

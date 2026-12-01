@@ -3,7 +3,7 @@
 // mode "api" = fetch through the same-origin /api/ proxy; mode "local" = local-api.js runs the
 // same paths on the localStorage engine (the GitHub Pages build). Screens never branch on it.
 import * as store from "./store.js";
-import { ApiError, loadSnap, localCall, localCatalog } from "./local-api.js";
+import { ApiError, loadSnap, localCall, localCatalog, withCatalog } from "./local-api.js";
 
 export { ApiError };
 
@@ -185,35 +185,46 @@ export async function snapshot(reads) {
   /** @type {any} */
   const out = Object.fromEntries(names.map((n, i) => [n, got[i]]));
   const local = store.get();
-  const s = mode === "local" ? { ...local, ...out } : {
-    ...out,
-    // GET /models: integer micro-USD per 1M → the local catalogue's shape (label, $ in/out)
-    models: out.models.map((/** @type {any} */ m) => ({
-      id: m.id,
-      label: m.name,
-      provider: m.provider,
-      in: m.in_per_1m_usd == null ? null : m.in_per_1m_usd / 1e6,
-      out: m.out_per_1m_usd == null ? null : m.out_per_1m_usd / 1e6,
-    })),
-    // sellers' keys as the screens look them up by id: other sellers' from /sell_ads (••••last4 + tier + key_verified),
-    // the caller's own from /keys or /cabinet, last the order's own
-    // key_last4/key_tier (kept after its ad is off, M6).
-    seller_keys: [
-      ...(out.keys ?? out.cabinet?.keys ?? []),
-      ...(out.sell_ads ?? []).map((/** @type {any} */ a) => ({
-        id: a.seller_key_id,
-        key_last4: a.key_last4,
-        tier: a.key_tier,
-        verified: a.key_verified,
-      })),
-      ...[out.order, ...(out.orders ?? [])].filter(Boolean).map((/** @type {any} */ o) => ({
-        id: o.seller_key_id,
-        key_last4: o.key_last4,
-        tier: o.key_tier,
-      })),
-    ],
-    now: out.clock.server_time, // GET /clock: the core's market time drives every countdown
-  };
+  const sn = mode === "local" ? await loadSnap().catch(() => null) : null;
+  const s = mode === "local"
+    ? { ...local, ...out, models: sn ? withCatalog(local.models, sn) : local.models }
+    : {
+      ...out,
+      // GET /models: integer micro-USD per 1M → the local catalogue's shape (label, $ in/out)
+      // GET /models: a token row has in/out_per_1m_usd, any other unit has unit_price_usd (micro-USD per
+      // `unit`); null price = not tradable (core: model_not_priced / model_free)
+      models: out.models.map((/** @type {any} */ m) => {
+        const tok = m.unit == null || m.unit === "1M_tokens";
+        const px = (/** @type {number|null|undefined} */ x) => x == null ? null : x / 1e6;
+        return {
+          id: m.id,
+          label: m.name,
+          provider: m.provider,
+          in: px(tok ? m.in_per_1m_usd : m.unit_price_usd),
+          out: tok ? px(m.out_per_1m_usd) : null,
+          unit: m.unit ?? "1M_tokens",
+          kind: m.kind,
+        };
+      }),
+      // sellers' keys as the screens look them up by id: other sellers' from /sell_ads (••••last4 + tier + key_verified),
+      // the caller's own from /keys or /cabinet, last the order's own
+      // key_last4/key_tier (kept after its ad is off, M6).
+      seller_keys: [
+        ...(out.keys ?? out.cabinet?.keys ?? []),
+        ...(out.sell_ads ?? []).map((/** @type {any} */ a) => ({
+          id: a.seller_key_id,
+          key_last4: a.key_last4,
+          tier: a.key_tier,
+          verified: a.key_verified,
+        })),
+        ...[out.order, ...(out.orders ?? [])].filter(Boolean).map((/** @type {any} */ o) => ({
+          id: o.seller_key_id,
+          key_last4: o.key_last4,
+          tier: o.key_tier,
+        })),
+      ],
+      now: out.clock.server_time, // GET /clock: the core's market time drives every countdown
+    };
   // GET /notifications → {items, unread} (both modes): screens get the list + the badge count
   if (Array.isArray(s.notifications?.items)) {
     s.unread = s.notifications.unread;
