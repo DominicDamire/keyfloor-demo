@@ -27,7 +27,12 @@ const QA = [
   ["#/wallet?m=topup", "Пополнить", '<path d="M12 5v14M5 12h14"/>'],
   ["#/wallet?m=withdraw", "Вывести", '<path d="M12 19V5M6 11l6-6 6 6"/>'],
   ["#/trade", "Купить", '<path d="M4 6h2l2 10h10l2-7H7.4M10 20h.01M17 20h.01"/>'],
-  ["#/trade?side=sell", "Продать", '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>'],
+  // Lucide arrow-left-right (ISC licence), lucide-static@0.460.0: same as the Торговля tab
+  [
+    "#/trade?side=sell",
+    "Продать",
+    '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+  ],
 ];
 
 /** The home's counts, from the route's reads. Pure. @param {any} s */

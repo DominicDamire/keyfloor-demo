@@ -178,7 +178,7 @@ const PRO = {
 const STUB_HINT = { "#/p2p": "Купить и продать доступ к моделям по ключу." };
 
 const svg = (/** @type {string} */ d, w = 22) =>
-  `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
 /** @type {Record<string, Promise<any>>} */
 const mods = {};
@@ -301,7 +301,7 @@ async function render() {
   // Pro: a root header reads as the lit tab (Ордера, not «Мои заказы»); Lite keeps the route title
   const rootTitle = lp === "pro" ? nav.tabOf(lp, hash)?.[1] ?? title : title;
   $("ah").innerHTML = root
-    ? `<img src="./assets/brand/keyfloor-3.svg" alt="KeyFloor" height="22"><span class="ah-t">${
+    ? `<img src="./assets/brand/keyfloor-3-option-a.svg" alt="KeyFloor" height="22"><span class="ah-t">${
       esc(rootTitle)
     }</span><span class="sp"></span>${seg}${me}`
     : `<a class="back" href="#" data-back>${

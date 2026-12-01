@@ -49,8 +49,9 @@ const usdIn = (/** @type {HTMLInputElement} */ inp) =>
   Math.round(Number(inp.value.replace(",", ".").replace(/\s/g, "")) * 1e6) || 0;
 const cta = (/** @type {string} */ id, /** @type {string} */ text) =>
   `<div class="p2-cta"><button id="${id}" class="btn l" type="button">${text}</button></div>`;
+// Lucide triangle-alert (ISC licence), lucide-static@0.460.0; same as p2p.js ICON.warn
 const WARN =
-  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h0"/></svg>';
+  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
 /** @param {HTMLElement} el @param {string} msg */
 const showErr = (el, msg) => {
   el.innerHTML = `${WARN}<span>${esc(msg)}</span>`;

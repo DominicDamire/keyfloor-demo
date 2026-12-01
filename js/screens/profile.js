@@ -39,7 +39,8 @@ const MENU = [
   [
     "#/my-tenders",
     "Мои тендеры и ставки",
-    '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6M9 18h3"/>',
+    // Lucide file-text (ISC licence), lucide-static@0.460.0
+    '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
   ],
 ];
 /** Option C (30.11): the test controls live only here; [data-sim] opens the sheet (sim.js). */
