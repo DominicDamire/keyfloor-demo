@@ -1,8 +1,8 @@
 // @ts-check
 // Кошелёк (Профиль → Кошелёк): flat balance card, history, top up, withdraw, «Выписка» PDF + CSV.
 // Sub-screens ride on the query: #/wallet?m=topup | withdraw | statement.
-import { dateTime, esc, money, shortDateTime } from "../fmt.js";
-import { KIND_LABEL, NETWORKS, SUB_LABEL } from "../rules/wallet.js";
+import { dateTime, esc, money, shortDateTime } from "../fmt.js?v=061c0ce";
+import { KIND_LABEL, NETWORKS, SUB_LABEL } from "../rules/wallet.js?v=061c0ce";
 
 /** Last action's result line on the card screen. */
 let flash = "";
@@ -384,7 +384,7 @@ function paintStatement(view, s, ctx, my, qs, st, err) {
   q(view, "#st-csv").addEventListener("click", async () => {
     try {
       const [{ download }, csv] = await Promise.all([
-        import("./pdf.js"),
+        import("./pdf.js?v=061c0ce"),
         ctx.call("GET", qs + "&csv=1"),
       ]);
       download("﻿" + csv, name + ".csv", "text/csv;charset=utf-8");
@@ -396,7 +396,7 @@ function paintStatement(view, s, ctx, my, qs, st, err) {
     const btn = q(view, "#st-pdf");
     btn.disabled = true;
     try {
-      const { download, statementPdf } = await import("./pdf.js");
+      const { download, statementPdf } = await import("./pdf.js?v=061c0ce");
       download(await statementPdf(out), name + ".pdf", "application/pdf");
     } catch (e) {
       q(view, "#st-err").textContent = "PDF не собрался: " + /** @type {Error} */ (e).message;

@@ -2,10 +2,10 @@
 // Sim clock: advance() runs due schedule events in time order through every rules file.
 // Test sheet «Тест: время и события» (opened from Профиль → «Время и события», or any
 // [data-sim] link): «Войти как», +1 ч / +1 день / +7 дней, events, «Сбросить данные».
-import { RULES } from "./rules/index.js";
-import { dateTime, esc } from "./fmt.js";
-import * as store from "./store.js";
-import { killPrompt } from "./rules/disputes.js";
+import { RULES } from "./rules/index.js?v=061c0ce";
+import { dateTime, esc } from "./fmt.js?v=061c0ce";
+import * as store from "./store.js?v=061c0ce";
+import { killPrompt } from "./rules/disputes.js?v=061c0ce";
 
 export const HOUR = 3600e3;
 export const PERSON = { name: "Кирилл Орлов", ids: [1, 2] };

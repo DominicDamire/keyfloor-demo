@@ -2,9 +2,9 @@
 // The COMPLETE opening ledger (SEED §d "How the opening ledger is built") plus the pending and
 // lock releases it leaves on the schedule. Later slices add objects only, never ledger rows.
 // Opening balances it must produce are asserted in tests/01a.test.js.
-import { move, post } from "../ledger.js";
-import { msk } from "../fmt.js";
-import { D } from "../rules/core.js";
+import { move, post } from "../ledger.js?v=061c0ce";
+import { msk } from "../fmt.js?v=061c0ce";
+import { D } from "../rules/core.js?v=061c0ce";
 
 const $ = (/** @type {number} */ usd) => Math.round(usd * 1e6);
 const U = (/** @type {number} */ id, /** @type {string} */ sub) => `user:${id}:${sub}`;

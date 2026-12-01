@@ -1,12 +1,12 @@
 // @ts-check
 // SEED §c/§d orders and KP-24117's 10 usage rows (objects only). Money fields are read back
 // from the opening ledger so the objects can never disagree with it.
-import { bal } from "../ledger.js";
-import { msk } from "../fmt.js";
-import { KIRILL, KP24117_USAGE } from "./ledger.js";
-import { nextTick, tokenFor } from "../rules/gateway.js";
-import { DAY } from "../rules/core.js";
-import { nextId } from "../store.js";
+import { bal } from "../ledger.js?v=061c0ce";
+import { msk } from "../fmt.js?v=061c0ce";
+import { KIRILL, KP24117_USAGE } from "./ledger.js?v=061c0ce";
+import { nextTick, tokenFor } from "../rules/gateway.js?v=061c0ce";
+import { DAY } from "../rules/core.js?v=061c0ce";
+import { nextId } from "../store.js?v=061c0ce";
 
 const SONNET_HAIKU = ["claude-sonnet-5.5", "claude-haiku-5.5"];
 const TF = ["claude-opus-5.5", "claude-sonnet-5.5", "claude-haiku-5.5"];

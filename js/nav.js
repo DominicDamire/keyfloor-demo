@@ -1,8 +1,8 @@
 // @ts-check
-// Bottom nav by view. Pro: Главная · Рынки · Торговля · Ордера · Активы. Lite: Главная · Рынок ·
+// Bottom nav by view. Pro: Главная · Рынок · Торговля · Сделки · Кошелёк (same names as Lite). Lite: Главная · Рынок ·
 // Сделки · Кошелёк. Профиль lives on the header avatar in both. Every hash a tab owns (old ones
 // too: #/p2p, #/tenders, #/auction, #/market?m=…) lights that tab and is a root screen; market
-// screens get the П2П · Тендеры · Аукцион strip on top.
+// screens get the П2П · Тендеры · Аукцион strip on top (Pro only).
 
 // Icons: Lucide (lucide.dev, ISC licence) originals, lucide-static@0.460.0.
 const I = {
@@ -23,18 +23,33 @@ const MARKET = ["#/p2p", "#/markets", "#/tenders", "#/auction"];
 const TABS = {
   pro: [
     ["#/home", "Главная", I.home, ["#/home"]],
-    ["#/markets", "Рынки", I.markets, MARKET],
+    ["#/markets", "Рынок", I.markets, MARKET],
     ["#/trade", "Торговля", I.trade, ["#/trade", "#/market"]],
-    ["#/orders", "Ордера", I.orders, ["#/orders"]],
-    ["#/wallet", "Активы", I.wallet, ["#/wallet"]],
+    ["#/orders", "Сделки", I.orders, ["#/orders"]],
+    ["#/wallet", "Кошелёк", I.wallet, ["#/wallet"]],
   ],
   lite: [
     ["#/home", "Главная", I.home, ["#/home"]],
-    ["#/p2p", "Рынок", I.markets, [...MARKET, "#/trade", "#/market"]],
+    ["#/p2p", "Рынок", I.markets, ["#/p2p", "#/markets", "#/trade", "#/market"]],
     ["#/orders", "Сделки", I.orders, ["#/orders"]],
     ["#/wallet", "Кошелёк", I.wallet, ["#/wallet"]],
   ],
 };
+
+/** Lite is core only (buy, sell ad, deals, wallet): these hashes draw «Это есть в Pro» there. */
+export const PRO_ONLY = [
+  "#/tenders",
+  "#/auction",
+  "#/my-tenders",
+  "#/tender",
+  "#/tender/new",
+  "#/tender/bid",
+  "#/lot",
+  "#/lot-new",
+  "#/buyads",
+  "#/buyad-new",
+  "#/sell",
+];
 
 /** The tab a route lights in this view, or undefined. @param {string} lp @param {string} hash */
 export const tabOf = (lp, hash) => TABS[lp].find((t) => t[3].includes(hash));
@@ -51,7 +66,7 @@ export const bar = (lp, hash, svg) => {
 
 /** П2П · Тендеры · Аукцион over a market screen, "" elsewhere. @param {string} lp @param {string} hash */
 export function strip(lp, hash) {
-  if (!MARKET.includes(hash)) return "";
+  if (lp === "lite" || !MARKET.includes(hash)) return ""; // Lite is core only: plain P2P
   if (lp === "pro" && hash === "#/markets") return ""; // pro-markets.js draws its own tab row
   const p2p = lp === "pro" ? "#/markets" : "#/p2p";
   const on = hash === "#/markets" ? "#/p2p" : hash;

@@ -2,12 +2,12 @@
 // Admin (admin_ops, desktop): Параметры (every PRD H setting + model prices + было → стало log),
 // Симулятор (sim users, kill key, sim constants, event log), Проводки (Σ, filters, balances).
 // Sub-pages ride on the query: #/admin · #/admin?t=sim · #/admin?t=ledger.
-import { esc, maskKey, money, shortDateTime } from "../fmt.js";
-import { sum } from "../ledger.js";
-import { keyLoad, shopName } from "../rules/orders.js";
-import { killKey } from "../rules/disputes.js";
-import { sha256 } from "../rules/seller.js";
-import { adminNav } from "./admin-ops.js";
+import { esc, maskKey, money, shortDateTime } from "../fmt.js?v=061c0ce";
+import { sum } from "../ledger.js?v=061c0ce";
+import { keyLoad, shopName } from "../rules/orders.js?v=061c0ce";
+import { killKey } from "../rules/disputes.js?v=061c0ce";
+import { sha256 } from "../rules/seller.js?v=061c0ce";
+import { adminNav } from "./admin-ops.js?v=061c0ce";
 import {
   balances,
   createSimUser,
@@ -24,7 +24,7 @@ import {
   simUserError,
   SUBS,
   toInput,
-} from "../rules/admin.js";
+} from "../rules/admin.js?v=061c0ce";
 
 /** Form drafts and errors survive a re-render; a result line shows until the next commit. */
 /** @type {Record<string, string>} */

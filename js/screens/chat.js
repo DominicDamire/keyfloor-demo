@@ -1,10 +1,10 @@
 // @ts-check
 // Order chat (#/chat?order=KP-…): system lines, masked text, images, «Открыть спор» for the
 // buyer, the dispute notice; admin sees the original with masked parts highlighted (in a dispute).
-import { esc, money, shortDateTime } from "../fmt.js";
-import { attachError } from "../rules/disputes.js";
-import { shopName, usd } from "../rules/orders.js";
-import { statusWord } from "./p2p.js";
+import { esc, money, shortDateTime } from "../fmt.js?v=061c0ce";
+import { attachError } from "../rules/disputes.js?v=061c0ce";
+import { shopName, usd } from "../rules/orders.js?v=061c0ce";
+import { statusWord } from "./p2p.js?v=061c0ce";
 
 const WHO = { buyer: "Покупатель", seller: "Продавец" };
 const CLIP =

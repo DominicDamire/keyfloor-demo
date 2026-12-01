@@ -3,11 +3,11 @@
 // Seller keys are only ever shown as ••••last4; a pasted plaintext never reaches state.
 // Data: GET /cabinet, /keys; writes POST /keys, /keys/{id}/revoke, /sell_ads, PATCH /sell_ads/{id},
 // POST /sell_ads/{id}/on, /passport (core market API, or local-api.js on Pages).
-import { dateTime, esc, maskKey, money, shortDateTime } from "../fmt.js";
-import { ctaLabel, isNewSeller } from "../rules/core.js";
-import { usd } from "../rules/orders.js";
-import { av } from "./p2p.js";
-import { logoImg, modelRow, open } from "./picker.js";
+import { dateTime, esc, maskKey, money, shortDateTime } from "../fmt.js?v=061c0ce";
+import { ctaLabel, isNewSeller } from "../rules/core.js?v=061c0ce";
+import { usd } from "../rules/orders.js?v=061c0ce";
+import { av } from "./p2p.js?v=061c0ce";
+import { logoImg, modelRow, open } from "./picker.js?v=061c0ce";
 
 const M = 1e6;
 /** Russian plural. @param {number} n @param {[string, string, string]} w */
@@ -352,7 +352,11 @@ export function myAds(view, s, ctx, again = () => myAds(view, s, ctx)) {
   const c = s.cabinet;
   const ads = c.ads;
   view.innerHTML = `<div class="sl" id="ads">
-    <div class="p2-seg"><button class="on" type="button" aria-pressed="true">Продажа</button><button type="button" data-buy>Покупка</button></div>
+    ${
+    // Продажа · Покупка: buy requests are Pro's, so Lite shows the sell ads alone
+    document.documentElement.hasAttribute("data-pro")
+      ? '<div class="p2-seg"><button class="on" type="button" aria-pressed="true">Продажа</button><button type="button" data-buy>Покупка</button></div>'
+      : ""}
     <div class="card sl-c"><div class="p2-3"><span><small>Лимит</small><b id="ad-lim" class="num nw">${
     usd(c.limit)
   }</b></span><span><small>В объявлениях</small><b id="ad-in" class="num nw">${

@@ -204,3 +204,12 @@ a.me[aria-current="page"] {
   overflow-wrap: anywhere;
   text-overflow: clip;
 }
+.lh-ic {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--act);
+  color: var(--ac);
+}

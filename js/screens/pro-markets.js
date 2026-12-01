@@ -12,15 +12,15 @@
 // CONTRACT GAP (pro-markets): no price history in the state or the market API (pro.js GAP 1–2):
 // no 24h change exists, so the change column is the board's 7-day seed series (p2p.js TICK), shown
 // only for the models that have one; every other row hides that cell.
-import { esc } from "../fmt.js";
-import { chg, kusd, markets as rowsOf } from "./pro.js";
-import { lg, logo } from "./p2p.js";
-import { auction, tenders } from "./pro-tenders.js";
-import * as picker from "./picker.js";
+import { esc } from "../fmt.js?v=061c0ce";
+import { chg, kusd, markets as rowsOf } from "./pro.js?v=061c0ce";
+import { lg, logo } from "./p2p.js?v=061c0ce";
+import { auction, tenders } from "./pro-tenders.js?v=061c0ce";
+import * as picker from "./picker.js?v=061c0ce";
 
 const FAV = "keyfloor.favs";
 const TABS = [["fav", "Избранное"], ["all", "Все"], ["tenders", "Тендеры"], ["auction", "Аукцион"]];
-/** @typedef {import("./pro.js").Market} Market */
+/** @typedef {import("./pro.js?v=061c0ce").Market} Market */
 /** Sort keys: [header label, value of a row (null = no value, always last)].
  * @type {Record<string, [string, (r: Market) => number|string|null]>} */
 const COLS = {

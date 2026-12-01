@@ -1,7 +1,7 @@
 // @ts-check
 // Fake gateway: pz_ tokens (seeded PRNG), the hourly usage tick on the :45 grid, /check passport.
-import { charge } from "./orders.js";
-import { nextId } from "../store.js";
+import { charge } from "./orders.js?v=061c0ce";
+import { nextId } from "../store.js?v=061c0ce";
 
 const H = 3600e3;
 const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -36,6 +36,8 @@ export function tick(s) {
       continue;
     }
     const m = s.models.find((/** @type {any} */ x) => x.id === o.models[0]);
+    // no row: a catalog model while the snapshot is not loaded (offline) has no price yet
+    if (!m) continue;
     // per-token models: tokens × $/1M; any other unit (second, image, ...): one unit of the official price per tick
     const full = m.unit && m.unit !== "1M_tokens"
       ? Math.round(m.in * 1e6)

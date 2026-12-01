@@ -1,7 +1,7 @@
 // @ts-check
 // SEED §b + §d: users, the 16 models (SEED price table), settings with sim defaults.
-import { msk } from "../fmt.js";
-import { DEFAULT_SETTINGS } from "../rules/core.js";
+import { msk } from "../fmt.js?v=061c0ce";
+import { DEFAULT_SETTINGS } from "../rules/core.js?v=061c0ce";
 
 export const NOW = msk("2026-11-29 15:45");
 
@@ -93,7 +93,7 @@ const BUYERS = [
 ];
 
 /** @param {any} o */
-const user = (o) => ({
+export const user = (o) => ({
   shop_name: null,
   is_seller: false,
   is_company: false,

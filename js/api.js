@@ -2,8 +2,8 @@
 // Data adapter: screens speak the core market API (paths + reply shapes of /api/market/v1).
 // mode "api" = fetch through the same-origin /api/ proxy; mode "local" = local-api.js runs the
 // same paths on the localStorage engine (the GitHub Pages build). Screens never branch on it.
-import * as store from "./store.js";
-import { ApiError, loadSnap, localCall, localCatalog, withCatalog } from "./local-api.js";
+import * as store from "./store.js?v=061c0ce";
+import { ApiError, loadSnap, localCall, localCatalog, withCatalog } from "./local-api.js?v=061c0ce";
 
 export { ApiError };
 

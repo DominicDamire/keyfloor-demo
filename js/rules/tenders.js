@@ -2,11 +2,11 @@
 // Tenders: post (budget V × max% / 100 frozen), cancel before the first bid, bids lock D(v),
 // deadline → picking, pick one or several bids (each its own order via orders.openOrder),
 // pick window end with nothing picked → expired, everything released.
-import { bal, move } from "../ledger.js";
-import { money } from "../fmt.js";
-import { nextId, notify } from "../store.js";
-import { D, quote } from "./core.js";
-import { openOrder, usd } from "./orders.js";
+import { bal, move } from "../ledger.js?v=061c0ce";
+import { money } from "../fmt.js?v=061c0ce";
+import { nextId, notify } from "../store.js?v=061c0ce";
+import { D, quote } from "./core.js?v=061c0ce";
+import { openOrder, usd } from "./orders.js?v=061c0ce";
 
 const H = 3600e3;
 /** @param {any} t */

@@ -9,11 +9,11 @@
 //  2. the 7-day change and the chart's shape are the P2P board's seed series (p2p.js TICK, the
 //     same numbers Lite's «Цены сейчас» shows), for its 7 models only; the others say so;
 //  3. the board's «Последние сделки» needs a public trades feed (GET /orders is the caller's own).
-import { esc, money, perUnit } from "../fmt.js";
-import { quote } from "../rules/core.js";
-import { listAds, shopName, usd } from "../rules/orders.js";
-import { ICON, lg, logo, series, spark, TICK } from "./p2p.js";
-import { myIds } from "./profile.js";
+import { esc, money, perUnit } from "../fmt.js?v=061c0ce";
+import { quote } from "../rules/core.js?v=061c0ce";
+import { listAds, shopName, usd } from "../rules/orders.js?v=061c0ce";
+import { ICON, lg, logo, series, spark, TICK } from "./p2p.js?v=061c0ce";
+import { myIds } from "./profile.js?v=061c0ce";
 
 const PROVIDERS = ["OpenAI", "Anthropic", "Google", "OpenRouter"];
 /** @param {any} s @param {number} id */

@@ -7,8 +7,11 @@ rsync -a --delete --exclude='e2e/' --exclude='tests/' --exclude='gate.sh' --excl
   --exclude='.git/' --exclude='README.md' --exclude='sync.sh' --exclude='.nojekyll' "$SRC/app/" ./
 touch .nojekyll
 SHA=$(git -C "$SRC" rev-parse --short HEAD)
-# ponytail: bust Pages 10-min cache on top-level css/js; lazy screen modules can still lag up to 10 min
+# bust Pages' 10-min cache (max-age=600): index.html's css/js AND every relative module specifier
+# (static + dynamic import) carry ?v=SHA, so a stale module from the last deploy can never mix in
+# (01.12: Pro tabs showed «Скоро» / a blank body). rsync recopies every stamped file each run.
 sed -i '' -E "s/\.(css|js)\"/.\1?v=$SHA\"/" index.html
+/usr/bin/find js -name '*.js' -exec sed -i '' -E "s#((from|import)[[:space:]]*\(?[[:space:]]*[\"'\`])(\.{1,2}/[^\"'\`]*\.js)([\"'\`])#\1\3?v=$SHA\4#g" {} +
 git add -A
 git diff --cached --quiet && { echo "no changes"; exit 0; }
 git commit -q -m "sync from apikey-p2p $SHA

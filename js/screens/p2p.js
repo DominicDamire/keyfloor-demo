@@ -1,11 +1,11 @@
 // @ts-check
 // П2П root (Купить / Продать), the buy flow (Сумма → Оплата → Заказ открыт), order detail and
 // «Мои заказы». Boards: P2P.dc.html, Buy.dc.html, Order.dc.html.
-import { dateTime, esc, money, shortDateTime } from "../fmt.js";
-import { isMerchant, quote } from "../rules/core.js";
-import { listAds, shopName, usd } from "../rules/orders.js";
-import { myIds } from "./profile.js";
-import * as picker from "./picker.js";
+import { dateTime, esc, money, shortDateTime } from "../fmt.js?v=061c0ce";
+import { isMerchant, quote } from "../rules/core.js?v=061c0ce";
+import { listAds, shopName, usd } from "../rules/orders.js?v=061c0ce";
+import { myIds } from "./profile.js?v=061c0ce";
+import * as picker from "./picker.js?v=061c0ce";
 
 const PROVIDERS = [
   ["OpenAI", "openai"],
@@ -122,7 +122,7 @@ export function spark(best, c, seed, w = 106, h = 26) {
 }
 /** @param {any} s @param {any[]} ads live ads */
 function prices(s, ads) {
-  const cards = TICK.map(([id, short, c], i) => {
+  const cards = TICK.map(([id, short, c]) => {
     const best = Math.min(
       ...ads.filter((/** @type {any} */ a) => a.models.includes(id)).map((/** @type {any} */ a) =>
         a.pct
@@ -137,10 +137,9 @@ function prices(s, ads) {
       best.toFixed(1)
     }%</b> <span class="p2-tch num nw ${cls}">${c >= 0 ? "+" : "−"}${
       Math.abs(c).toFixed(1)
-    }% · 7д</span><span class="${cls}">${spark(best, c, i + 1)}</span></div>`;
+    }% · 7д</span></div>`; // Lite has no charts: the sparkline is Pro's (pro-markets)
   }).join("");
-  return `<div class="p2-want"><span>Нет нужной цены?</span> <a class="lk" href="#/buyads">Объявление на покупку${ICON.chev}</a></div>
-    <div class="h2 p2-h2"><h3>Цены сейчас</h3><button type="button" class="lk" id="p2-all" data-all data-prov=""><span>Все <span id="p2-n">${
+  return `<div class="h2 p2-h2"><h3>Цены сейчас</h3><button type="button" class="lk" id="p2-all" data-all data-prov=""><span>Все <span id="p2-n">${
     picker.countText(s)
   }</span> моделей</span>${ICON.chev}</button></div>
     <div class="h2-sub">Лучшая цена, % от официального прайса · 7 дней</div>
@@ -169,17 +168,10 @@ export function p2p(view, s, ctx) {
     ).join("")
   }</div>`;
   if (side === "sell") {
-    view.innerHTML = seg + '<div id="p2-sell"></div>';
-    import("./buyads.js").then((m) => {
-      const el = /** @type {HTMLElement|null} */ (view.querySelector("#p2-sell"));
-      if (!el) return;
-      if (typeof (/** @type {any} */ (m)).sell === "function") {
-        /** @type {any} */ (m).sell(el, s, ctx);
-      } else {
-        el.innerHTML =
-          '<div class="stub"><b>Продать</b><p>Скоро.</p><p>Продажа в объявления на покупку.</p></div>';
-      }
-    });
+    // Lite sells by a sell ad only (buy requests are Pro's): the ad shows on «Купить»
+    const on = (s.cabinet?.ads ?? []).filter((/** @type {any} */ a) => a.on).length;
+    view.innerHTML = seg +
+      `<div class="stub" id="p2-sell"><b>Продайте доступ по своему ключу</b><p>Объявление увидят покупатели во вкладке «Купить». Активных объявлений: <span class="num">${on}</span>.</p><div class="acts"><a class="btn" href="#/my-ads">Мои объявления</a><a class="btn sec" href="#/seller">Кабинет продавца</a></div></div>`;
     bindRoot(view, s, ctx);
     return;
   }
@@ -270,9 +262,9 @@ export function p2p(view, s, ctx) {
         chosen ? "Продавцов пока нет. " + esc(chosen.label) + ":" : "Продавцов пока нет."
       } купить можно только по предложению продавца.</p>${
         pick
-          ? `<div class="acts"><a class="btn" href="#/buyad-new">Объявление на покупку</a><a class="btn" href="#/tender/new">Тендер</a><a class="btn" href="#/trade?m=${
+          ? `<div class="acts"><a class="btn" href="#/my-ads">Продать</a><a class="btn sec" href="#/trade?m=${
             encodeURIComponent(pick)
-          }&side=sell">Продать</a></div>`
+          }" data-to-pro>Открыть в Pro</a></div>`
           : '<button class="btn" type="button" data-prov="">Все модели</button>'
       }</div>`
   }`;
@@ -672,7 +664,7 @@ export function order(view, s, ctx) {
 export async function receipt(ctx, id) {
   try {
     const [pdf, r] = await Promise.all([
-      import("./pdf.js"),
+      import("./pdf.js?v=061c0ce"),
       ctx.call("GET", "/receipt/" + encodeURIComponent(id)),
     ]);
     pdf.download(await pdf.receiptPdf(r), `keyfloor-receipt-${id}.pdf`, "application/pdf");

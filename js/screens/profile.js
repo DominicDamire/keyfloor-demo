@@ -1,12 +1,12 @@
 // @ts-check
 // Профиль root, «Компания» (AC 55) and the «Уведомления» feed (stands in for the bot).
-import { esc, money, shortDateTime } from "../fmt.js";
-import { PERSON } from "../sim.js";
-import { sellerOf } from "../rules/seller.js";
-import { isMerchant, isNewSeller } from "../rules/core.js";
-import { markRead } from "../api.js";
-import { view as liteProView } from "../tg.js";
-import { litePro, setLitePro } from "../store.js";
+import { esc, money, shortDateTime } from "../fmt.js?v=061c0ce";
+import { PERSON } from "../sim.js?v=061c0ce";
+import { sellerOf } from "../rules/seller.js?v=061c0ce";
+import { isMerchant, isNewSeller } from "../rules/core.js?v=061c0ce";
+import { markRead } from "../api.js?v=061c0ce";
+import { view as liteProView } from "../tg.js?v=061c0ce";
+import { litePro, setLitePro } from "../store.js?v=061c0ce";
 
 const chev =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
@@ -76,6 +76,9 @@ export const myIds = (s) => PERSON.ids.includes(s.persona) ? PERSON.ids : [s.per
 /** @param {any} s @param {number|string} id */
 const userOf = (s, id) => s.users.find((/** @type {any} */ u) => u.user_id === id);
 
+/** true when the view is Pro (main.js sets data-pro on <html> before a screen draws). */
+const pro = () => document.documentElement.hasAttribute("data-pro");
+
 /** @param {HTMLElement} view @param {any} s */
 export function profile(view, s) {
   const admin = s.persona === "admin_ops";
@@ -119,7 +122,9 @@ export function profile(view, s) {
     <nav id="pf-menu" class="pf-menu">${
     admin ? `<div class="pf-grp">${row(ADMIN_ROW)}</div>` : walletBlock(s)
   }
-      <div class="pf-grp">${MENU.map(row).join("")}</div>
+      <div class="pf-grp">${
+    // Lite is core only: tenders live in Pro
+    MENU.filter((x) => x[0] !== "#/my-tenders" || pro()).map(row).join("")}</div>
       <div class="pf-grp">${
     // core API: the row opens «Войти как» only (clock and reset are the core admin's)
     [s.mode === "api" ? [SIM_ROW[0], "Войти как", SIM_ROW[2]] : SIM_ROW, ...MENU2].map(row)

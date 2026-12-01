@@ -15,10 +15,10 @@
 //     on offer (pro.js markets() order), not the most traded;
 //  2. no price history (pro-1 GAP 2): the chart cell is drawn only for the board's seed series
 //     models (p2p.js TICK) and is empty for the rest.
-import { esc, money, shortDateTime } from "../fmt.js";
-import { chg, kusd, market, markets } from "./pro.js";
-import { lg, logo, preset, spark } from "./p2p.js";
-import { myIds } from "./profile.js";
+import { esc, money, shortDateTime } from "../fmt.js?v=061c0ce";
+import { chg, kusd, market, markets } from "./pro.js?v=061c0ce";
+import { lg, logo, preset, spark } from "./p2p.js?v=061c0ce";
+import { myIds } from "./profile.js?v=061c0ce";
 
 const FINISHED = ["closed", "expired", "refunded"]; // pro-orders.js: an order past these is open
 const ic = (/** @type {string} */ d) =>
@@ -52,7 +52,7 @@ export function counts(s) {
   };
 }
 
-/** A top-models row: model + «доступно до», best %, the 7-day line only where it exists. @param {import("./pro.js").Market} r */
+/** A top-models row: model + «доступно до», best %, the 7-day line only where it exists. @param {import("./pro.js?v=061c0ce").Market} r */
 const row = (r) =>
   `<a class="pr-mr" role="row" href="#/trade?m=${encodeURIComponent(r.id)}" data-m="${esc(r.id)}">
     <span class="pr-mn" role="cell">${lg(logo(r.id))}<span><b class="nw">${
@@ -111,7 +111,11 @@ export function home(view, s) {
   view.onclick = null;
 }
 
-/** Lite Главная. @param {HTMLElement} view @param {any} s */
+// Lucide clipboard-list (ISC licence), lucide-static@0.460.0: Lite Главная's «Активные сделки»
+const DEALS =
+  '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/>';
+
+/** Lite Главная: core only (balance, deals, Купить / Продать, best prices). @param {HTMLElement} view @param {any} s */
 export function lite(view, s) {
   const top = markets(s).filter((r) => r.best !== null).slice(0, 3); // CONTRACT GAP 1
   view.innerHTML = `
@@ -123,6 +127,11 @@ export function lite(view, s) {
       : ""
   }
     <div class="lh-acts"><button id="lh-buy" class="btn l" type="button" data-side="buy">Купить</button><button id="lh-sell" class="btn l sec" type="button" data-side="sell">Продать</button></div>
+    <div class="card lh-top"><a id="lh-deals" href="#/orders"><span class="lh-ic">${
+    ic(DEALS)
+  }</span><span><b>Активные сделки</b><small>Покупки и продажи</small></span><b class="num nw">${
+    counts(s).orders
+  }</b></a></div>
     <div class="ph-h"><b>Популярные модели</b><a class="lk" href="#/p2p">Все</a></div>
     <div class="card lh-top" id="lh-top">${
     top.map((r) =>

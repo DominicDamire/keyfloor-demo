@@ -18,15 +18,15 @@
 //  2. POST /sell_ads always creates an ad off and there is no create-and-publish write, so Продать
 //     is two writes: POST /sell_ads, then POST /sell_ads/{id}/on. If the second one is refused
 //     (limit, closed market) the ad stays off in «Мои объявления» and the form says so.
-import { esc, maskKey, money, priceText } from "../fmt.js";
-import { ctaLabel, quote } from "../rules/core.js";
-import { shopName, usd } from "../rules/orders.js";
-import { book, kusd, markets } from "./pro.js";
-import { ICON, spark, statusWord, TICK } from "./p2p.js";
-import { myIds } from "./profile.js";
-import { seller } from "./seller.js";
-import * as picker from "./picker.js";
-import { logoImg, modelRow, tradable, whyNot } from "./picker.js";
+import { esc, maskKey, money, priceText } from "../fmt.js?v=061c0ce";
+import { ctaLabel, quote } from "../rules/core.js?v=061c0ce";
+import { shopName, usd } from "../rules/orders.js?v=061c0ce";
+import { book, kusd, markets } from "./pro.js?v=061c0ce";
+import { ICON, spark, statusWord, TICK } from "./p2p.js?v=061c0ce";
+import { myIds } from "./profile.js?v=061c0ce";
+import { seller } from "./seller.js?v=061c0ce";
+import * as picker from "./picker.js?v=061c0ce";
+import { logoImg, modelRow, tradable, whyNot } from "./picker.js?v=061c0ce";
 
 const FINISHED = ["closed", "expired", "refunded"];
 const N = 6; // book rows per side
@@ -74,7 +74,7 @@ export function trade(view, s, ctx) {
   } else if (hs) history.replaceState(null, "", `#/trade?m=${encodeURIComponent(id)}`);
   if (ui.m !== id) Object.assign(ui, { m: id, ad: 0, sell: { ...BLANK }, ok: "", err: "" });
   const m = s.models.find((/** @type {any} */ x) => x.id === id) ?? cat;
-  const r = /** @type {import("./pro.js").Market} */ (all.find((x) => x.id === id) ??
+  const r = /** @type {import("./pro.js?v=061c0ce").Market} */ (all.find((x) => x.id === id) ??
     { id, label: m.label, provider: m.provider, best: null, bid: null, volume: 0, offers: 0 });
   const { asks, bids } = book(s, id);
   const me = myIds(s);

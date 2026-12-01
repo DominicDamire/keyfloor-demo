@@ -1,13 +1,13 @@
 // @ts-check
 // App shell: hash router (every route pre-registered as [module, export], lazy import()),
 // header, the view's tab bar on roots (nav.js), «Назад» on pushed screens, banners, test sheet, window.__kf.
-import * as store from "./store.js";
-import { sum } from "./ledger.js";
-import { bindSim, renderSim } from "./sim.js";
-import { esc } from "./fmt.js";
-import * as tg from "./tg.js";
-import * as api from "./api.js";
-import * as nav from "./nav.js";
+import * as store from "./store.js?v=061c0ce";
+import { check, sum } from "./ledger.js?v=061c0ce";
+import { bindSim, renderSim } from "./sim.js?v=061c0ce";
+import { esc } from "./fmt.js?v=061c0ce";
+import * as tg from "./tg.js?v=061c0ce";
+import * as api from "./api.js?v=061c0ce";
+import * as nav from "./nav.js?v=061c0ce";
 
 /** Reads every screen gets: header initials, the «Войти как» sheet. */
 const BASE = { me: "/me", users: "/users", personas: "/personas" };
@@ -28,7 +28,7 @@ const HOME_READS = {
 export const ROUTES = {
   // ---- pro-nav: Главная, Pro Рынки / Торговля (screens/pro-home.js) ----
   "#/home": ["pro-home", "lite", "Главная", true, HOME_READS],
-  "#/markets": ["p2p", "p2p", "Рынки", true, {
+  "#/markets": ["p2p", "p2p", "Рынок", true, {
     sell_ads: "/sell_ads",
     wallet: "/wallet",
     buy_ads: "/buy_ads",
@@ -182,7 +182,12 @@ const svg = (/** @type {string} */ d, w = 22) =>
 
 /** @type {Record<string, Promise<any>>} */
 const mods = {};
-const load = (/** @type {string} */ m) => mods[m] ??= import(`./screens/${m}.js`).catch(() => null);
+// a failed import (offline, or a stale module from the last deploy) is not kept: the next visit retries
+const load = (/** @type {string} */ m) =>
+  mods[m] ??= import(`./screens/${m}.js?v=061c0ce`).catch((e) => {
+    delete mods[m];
+    throw e;
+  });
 
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
@@ -208,6 +213,7 @@ const kf = {
   mode: "local",
   state: () => store.get(),
   sum: () => sum(store.get()),
+  check: () => check(store.get()),
   reset: () => store.reset(),
   litePro: () => store.litePro(),
   commit: (/** @type {(s:any)=>any} */ fn) => store.commit(fn),
@@ -222,7 +228,28 @@ function proRedirect(h) {
   return to && to + (q ? `?${q}` : "");
 }
 
-async function render() {
+/** Draw the route. Whatever throws in it (a screen bug, a module that did not load) ends in a card
+ * with «Обновить» and a console error, never a blank body under the header.
+ * @returns {Promise<void>} */
+function render() {
+  const p = draw();
+  const my = token; // draw() takes its token before its first await
+  return p.catch((/** @type {unknown} */ e) => {
+    console.error(e);
+    if (my !== token) return; // a newer render owns the view
+    const v = $("view");
+    v.innerHTML =
+      `<div class="stub" id="view-err"><b>Экран не загрузился</b><p>Обновите приложение.</p><button class="btn" type="button" data-reload>Обновить</button></div>`;
+    v.oninput = v.onchange = null;
+    v.onclick = (ev) => {
+      if (/** @type {HTMLElement} */ (ev.target).closest("[data-reload]")) location.reload();
+    };
+    kf.route = ""; // the next render of this route clears the card
+  });
+}
+
+/** @returns {Promise<void>} */
+async function draw() {
   const lp = tg.view(store.litePro());
   const to = lp === "pro" && proRedirect(location.hash);
   if (to) history.replaceState(null, "", to);
@@ -261,8 +288,8 @@ async function render() {
   const dm = new URLSearchParams(location.hash.split("?")[1] ?? "").get("m") ?? "";
   if (pk && hash === "#/trade" && dm.includes("/")) await pk.resolve(dm);
   if (my !== token) return;
-  if (lp === "lite" && hash === "#/trade") {
-    // Lite has no order book: #/trade?m=X is its buy flow (#/p2p) on that model
+  if (lp === "lite" && (hash === "#/trade" || hash === "#/market")) {
+    // Lite has no order book: #/trade?m=X (old #/market?m=X) is its buy flow (#/p2p) on that model
     const m = dm;
     const prov = s.models.find((/** @type {any} */ x) => x.id === m)?.provider ?? "";
     (await load("p2p"))?.preset("buy", prov ?? "", pk?.modelRow(s, m) ? m : "");
@@ -296,7 +323,7 @@ async function render() {
   const me = `<a class="me" href="#/profile" aria-label="Профиль"${
     hash === "#/profile" ? ' aria-current="page"' : ""
   }>${esc(initials(s))}</a>`;
-  // Pro: a root header reads as the lit tab (Ордера, not «Мои заказы»); Lite keeps the route title
+  // Pro: a root header reads as the lit tab (Сделки, not «Мои заказы»); Lite keeps the route title
   const rootTitle = lp === "pro" ? nav.tabOf(lp, hash)?.[1] ?? title : title;
   $("ah").innerHTML = root
     ? `<img src="./assets/brand/keyfloor-3-option-a.svg" alt="KeyFloor" height="22"><span class="ah-t">${
@@ -318,7 +345,12 @@ async function render() {
   const m = await load(mod);
   if (my !== token) return;
   const fn = m?.[exp];
-  if (later && hash.startsWith("#/admin")) {
+  if (lp === "lite" && nav.PRO_ONLY.includes(hash)) {
+    // no silent redirect: say where it lives; the button opens this same hash in Pro
+    view.innerHTML = `<div class="stub" id="pro-only"><b>Это есть в Pro</b><p>«${
+      esc(title)
+    }» — в режиме Pro. В Lite только покупка, продажа, сделки и кошелёк.</p><button class="btn" type="button" data-to-pro>Открыть в Pro</button></div>`;
+  } else if (later && hash.startsWith("#/admin")) {
     view.innerHTML = `<div class="stub"><b>${
       esc(title)
     }</b><p>Админка площадки живёт в ядре.</p><a class="btn" href="/admin/market">Открыть админку</a></div>`;
@@ -342,6 +374,18 @@ async function main() {
     n.textContent = store.RESEED_NOTICE;
     n.hidden = false;
   }
+  // a failed save is loud: the bar says the changes will not survive a reload
+  const onSave = () => {
+    const n = $("notice");
+    if (!store.saveFailed()) {
+      if (n.textContent === store.SAVE_NOTICE) n.hidden = true;
+      return;
+    }
+    n.textContent = store.SAVE_NOTICE;
+    n.hidden = false;
+  };
+  store.subscribe(onSave);
+  onSave();
   bindSim($("sim"), (id) => api.login(id).then(render, (e) => alert(e.message)));
   $("ah").addEventListener("click", (e) => {
     const t = /** @type {HTMLElement} */ (e.target);
@@ -355,6 +399,17 @@ async function main() {
   if (routeOf(location.hash) !== location.hash.split("?")[0]) {
     history.replaceState(null, "", DEFAULT);
   }
+  // «Открыть в Pro» (Lite's Pro-only card, П2П's no-sellers row): Pro on that hash (or this one)
+  $("view").addEventListener("click", (e) => {
+    const a = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest(
+      "[data-to-pro]",
+    ));
+    if (!a) return;
+    e.preventDefault();
+    const h = a.getAttribute("href");
+    if (h && h !== location.hash) location.hash = h;
+    store.setLitePro("pro");
+  });
   store.subscribe(() => render());
   addEventListener("hashchange", () => {
     if (routeOf(location.hash) !== location.hash.split("?")[0]) {

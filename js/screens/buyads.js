@@ -3,13 +3,12 @@
 // buy-ad form and «Мои объявления · Покупка». Board: P2P.dc.html (screens 02–03, 05–10).
 // Data: GET /buy_ads {ads, mine}, /cabinet (the seller: user_id, available, keys with load),
 // /wallet, /orders; writes POST /buy_ads, /buy_ads/{id}/sell|pause|resume|cancel via ctx.call.
-import { esc, maskKey, money, perUnit } from "../fmt.js";
-import { D, quote } from "../rules/core.js";
-import { usd } from "../rules/orders.js";
-import { buyerOf } from "../rules/buyads.js";
-import { wallet } from "../rules/wallet.js";
-import { myIds } from "./profile.js";
-import { field, wire } from "./picker.js";
+import { esc, maskKey, money, perUnit } from "../fmt.js?v=061c0ce";
+import { D, quote } from "../rules/core.js?v=061c0ce";
+import { usd } from "../rules/orders.js?v=061c0ce";
+import { buyerOf } from "../rules/buyads.js?v=061c0ce";
+import { wallet } from "../rules/wallet.js?v=061c0ce";
+import { field, wire } from "./picker.js?v=061c0ce";
 
 // ponytail: logo/avatar helpers mirror screens/p2p.js (not exported there); share them when a third screen needs them
 /** model id → maker logo (SEED «Model logos»). @param {string} id */
@@ -80,51 +79,6 @@ const KEY_WORD = {
   failing: '<span class="st st-dn">Не отвечает</span>',
   revoked: '<span class="st st-mu">Отозван</span>',
 };
-
-// ---- П2П · Продать (inside the П2П root, under the Купить / Продать toggle) ----
-/** @param {HTMLElement} el @param {any} s */
-export function sell(el, s) {
-  const sid = sellerOf(s);
-  const me = myIds(s);
-  const ads = s.buy_ads.ads;
-  el.innerHTML = `<div class="ba-top"><span>Деньги покупателей уже заморожены</span>${
-    sid ? '<a class="lk" href="#/seller">Мои ключи</a>' : ""
-  }</div>
-  <div class="ba-h"><b>Объявления покупателей</b><span class="num nw">${ads.length} · % ↓</span></div>
-  <p class="ba-sub">Заказ откроется по % покупателя · залог ${s.settings.deposit_pct}% от суммы</p>
-  ${
-    ads.length
-      ? `<div class="card p2-list" id="ba-list">${
-        ads.map((/** @type {any} */ a) => {
-          const u = userOf(s, a.user_id);
-          const own = me.includes(a.user_id);
-          const nokey = sid && !own &&
-            !sellKeys(s, a).some((/** @type {any} */ k) => keyLive(s, k));
-          return `<div class="or p2-ad ba-ad" data-ad="${a.id}">${av(u)}
-          <span class="p2-mid">
-            <span class="p2-n">${buyerName(u)}</span>
-            <span class="p2-ms">${model(s, a.model)}</span>
-            <span class="ba-lim num">остаток ${usd(a.remaining_usd)} · мин. ${
-            usd(a.min_order_usd)
-          }</span>${nokey ? '<em class="ba-nokey">Продать нельзя: нет ключа</em>' : ""}
-          </span>
-          <span class="p2-r"><b class="disp num nw">${a.max_pct}%</b>${
-            own
-              ? '<span class="p2-own nw">Ваше</span>'
-              : sid
-              ? `<button type="button" class="btn ba-sell" data-sell="${a.id}">Продать</button>`
-              : ""
-          }</span></div>`;
-        }).join("")
-      }</div>`
-      : `<div class="stub" id="ba-list"><p>Объявлений на покупку нет</p></div>`
-  }
-  <div class="ba-top ba-foot"><span>Нет нужной цены?</span><a class="lk" href="#/buyad-new">Разместить объявление на покупку</a></div>`;
-  el.onclick = (e) => {
-    const b = /** @type {HTMLElement} */ (e.target).closest("[data-sell]");
-    if (b) location.hash = `#/sell?ad=${/** @type {HTMLElement} */ (b).dataset.sell}`;
-  };
-}
 
 // ---- #/sell?ad=N: amount, key, deposit → the order opens at once ----
 /** @param {HTMLElement} view @param {any} s @param {any} ctx */

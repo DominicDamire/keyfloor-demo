@@ -2,13 +2,13 @@
 // Admin (slice 08a): every PRD H setting + the model price table + sim constants, validated at
 // the form and logged to settings_events (было → стало); ledger filters and per-user balances;
 // AdminSim: create a sim seller or buyer, the event log of every advance.
-import { bal, move } from "../ledger.js";
-import { money } from "../fmt.js";
-import { nextId, notify } from "../store.js";
-import { M, volumeLimit } from "./core.js";
-import { adminCancel as cancelTender } from "./tenders.js";
-import { adminCancelLot } from "./auction.js";
-import { cancelAd } from "./buyads.js";
+import { bal, move } from "../ledger.js?v=061c0ce";
+import { money } from "../fmt.js?v=061c0ce";
+import { nextId, notify } from "../store.js?v=061c0ce";
+import { M, volumeLimit } from "./core.js?v=061c0ce";
+import { adminCancel as cancelTender } from "./tenders.js?v=061c0ce";
+import { adminCancelLot } from "./auction.js?v=061c0ce";
+import { cancelAd } from "./buyads.js?v=061c0ce";
 
 /** Groups in board order (Admin.dc.html); `sim` lives on the Симулятор page. */
 export const GROUPS = [
@@ -299,6 +299,8 @@ export function onAdvance(s, _from, _to, ev) {
     kind: ev ? ev.kind : "advance",
     ref: ev ? String(ev.ref ?? "") : null,
   });
+  // ponytail: the Симулятор screen shows the last 80; keep 200 so the log cannot fill storage
+  if (s.sim_log.length > 200) s.sim_log.splice(0, s.sim_log.length - 200);
 }
 
 // ---- 08b: users, ban, cancel ----

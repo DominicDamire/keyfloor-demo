@@ -5,12 +5,12 @@
 // - the core's catalog (GET /api/v1/catalog via api.catalog), paged, searched and filtered by
 //   the core (local mode: the static snapshot, same reply).
 // Pro gets dense rows, Lite larger ones; names wrap, never an ellipsis.
-import * as api from "../api.js";
-import * as store from "../store.js";
-import * as tg from "../tg.js";
-import { esc, NO_FREE, NO_PRICE } from "../fmt.js";
-import { kusd, markets } from "./pro.js";
-import { logo } from "./p2p.js";
+import * as api from "../api.js?v=061c0ce";
+import * as store from "../store.js?v=061c0ce";
+import * as tg from "../tg.js?v=061c0ce";
+import { esc, NO_FREE, NO_PRICE } from "../fmt.js?v=061c0ce";
+import { kusd, markets } from "./pro.js?v=061c0ce";
+import { logo } from "./p2p.js?v=061c0ce";
 
 const PAGE = 30;
 const KINDS = [["", "Все"], ["text", "Текст"], ["image", "Картинки"], ["video", "Видео"], [

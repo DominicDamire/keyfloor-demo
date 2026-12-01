@@ -1,7 +1,7 @@
 // @ts-check
 // SEED §b/§d seller keys and sell ads (objects only), fingerprints (sha256 of the fixture
 // plaintexts, which live only in tests), validator rejects and backfill groups.
-import { msk } from "../fmt.js";
+import { msk } from "../fmt.js?v=061c0ce";
 
 const $ = (/** @type {number} */ usd) => Math.round(usd * 1e6);
 
