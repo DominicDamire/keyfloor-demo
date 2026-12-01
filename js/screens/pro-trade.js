@@ -87,6 +87,7 @@ export function trade(view, s, ctx) {
   }
   const best = r.best;
   const bestBid = bids[0]?.ad.max_pct ?? null;
+  const off = !isMarket(m.id); // catalog-only: no book, no chart, no price; the form says why
   const t = TICK.findIndex(([x]) => x === id);
   const max = Math.max(1, asks.slice(0, N).at(-1)?.cum ?? 0, bids.slice(0, N).at(-1)?.cum ?? 0);
   /** @param {{ad:any, vol:number, cum:number}} x @param {"a"|"b"} side */
@@ -111,17 +112,21 @@ export function trade(view, s, ctx) {
       <button id="tr-pick" class="tr-pick" type="button" aria-haspopup="dialog">${
     logoImg(modelRow(s, id)?.logo, 24)
   }<b id="tr-name">${esc(m.label)}</b>${CHEV}</button>
-      <span class="tr-px" id="pr-best"><b id="tr-best" class="disp num nw">${
+      <span class="tr-px" id="pr-best"><b id="tr-best" class="disp num nw${off ? " none" : ""}">${
     best === null ? "—" : best.toFixed(1) + "%"
-  }</b><small class="nw">от прайса</small></span>
+  }</b>${off ? "" : '<small class="nw">от прайса</small>'}</span>
     </div>
     <div class="tr-kv"><span id="tr-vol" class="num nw">${
-    r.offers ? `доступно до ${kusd(r.volume)}` : "нет предложений"
-  }</span><span class="num nw">${r.offers} предл.</span><span class="num nw">${
-    bestBid === null ? "спроса нет" : `спрос ${bestBid}%`
-  }</span></div>
+    off ? "нет предложений" : r.offers ? `доступно до ${kusd(r.volume)}` : "нет предложений"
+  }</span>${
+    off
+      ? ""
+      : `<span class="num nw">${r.offers} предл.</span><span class="num nw">${
+        bestBid === null ? "спроса нет" : `спрос ${bestBid}%`
+      }</span>`
+  }</div>
     ${
-    best !== null && t >= 0
+    !off && best !== null && t >= 0
       ? `<div id="tr-ch" class="tr-ch ${
         TICK[t][2] >= 0 ? "up" : "dn"
       }"><small class="num">7 дней · ${TICK[t][2] >= 0 ? "+" : "−"}${
@@ -129,29 +134,31 @@ export function trade(view, s, ctx) {
       }%</small>${spark(best, TICK[t][2], t + 1, 343, 56)}</div>`
       : "" /* CONTRACT GAP 1 */
   }
-    <div class="tr-mid">
-      <div class="tr-book" id="tr-book">
+    <div class="tr-mid${off ? " solo" : ""}">
+      ${
+    off ? "" : `<div class="tr-book" id="tr-book">
         <div class="tr-bh"><span>%</span><span>Доступно</span></div>
         <div id="tr-asks">${
-    asks.length
-      ? asks.slice(0, N).reverse().map((x) => row(x, "a")).join("")
-      : '<p class="tr-none">Продавцов нет</p>'
-  }</div>
+      asks.length
+        ? asks.slice(0, N).reverse().map((x) => row(x, "a")).join("")
+        : '<p class="tr-none">Продавцов нет</p>'
+    }</div>
         <div class="tr-sp" id="tr-spread"><b class="num dn">${
-    best === null ? "—" : best + "%"
-  }</b><small class="num">${
-    best === null || bestBid === null
-      ? ""
-      : bestBid > best
-      ? "спрос выше цены"
-      : `спред ${(best - bestBid).toFixed(1)} п.п.`
-  }</small></div>
+      best === null ? "—" : best + "%"
+    }</b><small class="num">${
+      best === null || bestBid === null
+        ? ""
+        : bestBid > best
+        ? "спрос выше цены"
+        : `спред ${(best - bestBid).toFixed(1)} п.п.`
+    }</small></div>
         <div id="tr-bids">${
-    bids.length
-      ? bids.slice(0, N).map((x) => row(x, "b")).join("")
-      : '<p class="tr-none">Спроса нет</p>'
-  }</div>
-      </div>
+      bids.length
+        ? bids.slice(0, N).map((x) => row(x, "b")).join("")
+        : '<p class="tr-none">Спроса нет</p>'
+    }</div>
+      </div>`
+  }
       <div class="tr-form" id="tr-form" data-ad="${ui.ad}"></div>
     </div>
     <div class="tr-tabs" id="tr-tabs" role="tablist"></div>

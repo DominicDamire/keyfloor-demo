@@ -40,6 +40,10 @@
   color: var(--dn);
   line-height: 1.1;
 }
+.tr-px b.none {
+  color: var(--ink3);
+  font-weight: 500;
+}
 .tr-px small,
 .tr-kv,
 .tr-ch small {
@@ -73,6 +77,9 @@
   grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
   gap: 12px;
   padding: 10px 0 12px;
+}
+.tr-mid.solo {
+  grid-template-columns: minmax(0, 1fr);
 }
 .tr-book,
 .tr-form {

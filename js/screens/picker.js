@@ -266,11 +266,15 @@ export function open(s, o) {
       (!ql || `${x.id} ${x.label} ${x.provider}`.toLowerCase().includes(ql))
     ).map((x) => ({ ...x, kind: kindOf(x.id), logo: marketLogo(x.id) }));
   };
+  /** @type {ReturnType<typeof setTimeout>|undefined} */
+  let t;
   /** @param {boolean} reset */
   const load = async (reset) => {
     if (!reset && st.resetting) return; // «Показать ещё» of the old filter: its rows are stale
     const tok = ++st.seq;
     if (reset) {
+      clearTimeout(t); // a chip / provider inside the search debounce: the typed text counts now
+      st.q = /** @type {HTMLInputElement} */ ($("#mp-q")).value.trim();
       st.offset = 0;
       st.resetting = true;
       more.hidden = true; // no «Показать ещё» until the new filter's first page is in
@@ -319,15 +323,10 @@ export function open(s, o) {
     n.textContent = `${st.total} ${plural(st.total)}`;
     more.hidden = o.marketOnly || st.offset >= page.total;
   };
-  /** @type {ReturnType<typeof setTimeout>|undefined} */
-  let t;
   el.addEventListener("input", (e) => {
     if (/** @type {HTMLElement} */ (e.target).id !== "mp-q") return;
     clearTimeout(t);
-    t = setTimeout(() => {
-      st.q = /** @type {HTMLInputElement} */ (e.target).value.trim();
-      load(true);
-    }, 250);
+    t = setTimeout(() => load(true), 250);
   });
   el.addEventListener("change", (e) => {
     if (/** @type {HTMLElement} */ (e.target).id !== "mp-prov") return;
